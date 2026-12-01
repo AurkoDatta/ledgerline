@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: ledgerline
+    orgId: 1
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      # compose mounts observability/grafana/dashboards here.
+      path: /var/lib/grafana/dashboards
