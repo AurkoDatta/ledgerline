@@ -100,4 +100,11 @@ class SettlementCsvTest {
                 .isInstanceOfSatisfying(ApiProblem.class, e -> assertThat(e.getMessage())
                         .startsWith("line 3:").contains("repeated"));
     }
+
+    @Test
+    void anUppercaseTransferRefIsAcceptedAndReadAsTheSameId() {
+        List<BankRow> rows = SettlementCsv.parse(HEADER + "B,2026-12-01,C,5,USD," + ID1.toUpperCase() + "\n");
+
+        assertThat(rows.get(0).transferRef()).isEqualTo(UUID.fromString(ID1));
+    }
 }

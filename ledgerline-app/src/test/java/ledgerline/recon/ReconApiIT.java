@@ -407,4 +407,47 @@ class ReconApiIT extends PostgresIntegrationTest {
             throw new IllegalStateException(e);
         }
     }
+
+    @Test
+    @Order(15)
+    void theValueDateRunsFromItsFirstInstantUpToButNotIncludingTheNextDay() throws Exception {
+        UUID atStart = postedAt("edge-start", "2031-03-04T00:00:00Z");
+        UUID atNextStart = postedAt("edge-next", "2031-03-05T00:00:00Z");
+
+        JsonNode report = ok(post("2031-03-04", HEADER));
+
+        assertThat(typeAndRef(report.get("breaks"))).containsExactly("MISSING_IN_BANK " + atStart);
+        assertThat(typeAndRef(ok(post("2031-03-05", HEADER)).get("breaks")))
+                .containsExactly("MISSING_IN_BANK " + atNextStart);
+    }
+
+    @Test
+    @Order(16)
+    void getSortsTheBreaksItselfWhateverOrderTheyWereStored() {
+        UUID low = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID high = UUID.fromString("80000000-0000-0000-0000-000000000001");
+        ReconBreak extra = new ReconBreak(BreakType.MISSING_IN_LEDGER, high, "B-2", null, 5L, null, day);
+        ReconBreak extraLow = new ReconBreak(BreakType.MISSING_IN_LEDGER, low, "B-1", null, 6L, null, day);
+        ReconBreak missing = new ReconBreak(BreakType.MISSING_IN_BANK, high, null, 7L, null, day, null);
+        // stored in the reverse of report order
+        ReconReport report = new ReconReport(2, 0, List.of(extra, missing, extraLow), 18);
+
+        ReconRun saved = tx.execute(status -> repository.save(day, new byte[32], Instant.now(), report));
+        ReconRun read = repository.find(saved.runId()).orElseThrow();
+
+        assertThat(read.breaks()).extracting(ReconBreak::type, ReconBreak::transferRef).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(BreakType.MISSING_IN_BANK, high),
+                org.assertj.core.groups.Tuple.tuple(BreakType.MISSING_IN_LEDGER, low),
+                org.assertj.core.groups.Tuple.tuple(BreakType.MISSING_IN_LEDGER, high));
+    }
+
+    /** Posts a nostro transfer, then moves its posted_at to {@code instant} as superuser (triggers off). */
+    private UUID postedAt(String key, String instant) throws Exception {
+        Posted p = transfer(customer, NOSTRO, 123, 123);
+        try (java.sql.Connection c = LedgerlinePostgres.connectAsSuperuser(); java.sql.Statement s = c.createStatement()) {
+            s.execute("SET session_replication_role = replica");
+            s.execute("UPDATE ledger.transfer SET posted_at = '" + instant + "' WHERE id = '" + p.id() + "'");
+        }
+        return p.id();
+    }
 }

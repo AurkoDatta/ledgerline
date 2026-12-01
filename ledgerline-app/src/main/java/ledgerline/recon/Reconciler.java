@@ -7,12 +7,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import ledgerline.api.ApiProblem;
+
 /** Matches settlement file rows to nostro movements by transfer id (DESIGN 4.4, 13.1.4). Pure. */
 final class Reconciler {
 
     static final Comparator<ReconBreak> REPORT_ORDER = Comparator
             .comparing(ReconBreak::type)
-            .thenComparing(ReconBreak::transferRef)
+            // by text, which is Postgres's uuid order too; UUID.compareTo reads the halves as signed longs
+            .thenComparing(b -> b.transferRef().toString())
             .thenComparing(b -> b.bankRef() == null ? "" : b.bankRef());
 
     private Reconciler() {
@@ -46,8 +49,22 @@ final class Reconciler {
                 m.signedAmount(), null, m.date(), null)));
 
         breaks.sort(REPORT_ORDER);
-        long drift = breaks.stream().mapToLong(ReconBreak::drift).sum();
+        long drift = totalDrift(breaks);
         return new ReconReport(rows.size(), matched, List.copyOf(breaks), drift);
+    }
+
+    /** A file of enough breaks at the amount cap can pass Long.MAX_VALUE; that is refused, not wrapped. */
+    private static long totalDrift(List<ReconBreak> breaks) {
+        long total = 0;
+        for (ReconBreak b : breaks) {
+            try {
+                total = Math.addExact(total, b.drift());
+            } catch (ArithmeticException e) {
+                throw ApiProblem.badRequest(SettlementCsv.VALIDATION_FAILED,
+                        "the total discrepancy of this file is too large to report");
+            }
+        }
+        return total;
     }
 
     /** A matched pair gives an amount break, a date break, both, or neither. */

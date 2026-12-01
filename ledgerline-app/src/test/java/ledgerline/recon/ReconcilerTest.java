@@ -136,4 +136,40 @@ class ReconcilerTest {
         assertThat(Direction.fromEntry('D').signed(500)).isEqualTo(-500);
         assertThat(Direction.fromEntry('C').signed(500)).isEqualTo(500);
     }
+
+    @Test
+    void breaksOfOneTypeAreOrderedByTransferRefAsText() {
+        // 8000... is a negative signed long, so UUID.compareTo would put it first; canonical order puts 0000... first
+        UUID high = UUID.fromString("80000000-0000-0000-0000-000000003039");
+        UUID low = UUID.fromString("00000000-0000-0000-0000-000000003039");
+
+        ReconReport report = Reconciler.reconcile(
+                List.of(row("SAME", DAY, 5, high), row("SAME", DAY, 5, low)), List.of());
+
+        assertThat(report.breaks()).extracting(ReconBreak::transferRef).containsExactly(low, high);
+    }
+
+    @Test
+    void aTotalDriftPastLongMaxIsRefusedNotWrapped() {
+        long cap = 1_000_000_000_000_000L;
+        List<BankRow> rows = new java.util.ArrayList<>();
+        for (int i = 0; i < 9_300; i++) {
+            rows.add(row("B" + i, DAY, cap, new UUID(0, i)));
+        }
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> Reconciler.reconcile(rows, List.of()))
+                .isInstanceOfSatisfying(ledgerline.api.ApiProblem.class,
+                        e -> assertThat(e.toProblem().status()).isEqualTo(400));
+    }
+
+    @Test
+    void aTotalDriftJustUnderTheLimitIsReported() {
+        long cap = 1_000_000_000_000_000L;
+        List<BankRow> rows = new java.util.ArrayList<>();
+        for (int i = 0; i < 9_000; i++) {
+            rows.add(row("B" + i, DAY, cap, new UUID(0, i)));
+        }
+
+        assertThat(Reconciler.reconcile(rows, List.of()).driftAmount()).isEqualTo(9_000L * cap);
+    }
 }
