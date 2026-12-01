@@ -3,8 +3,8 @@ package ledgerline.client;
 import java.time.Duration;
 
 /**
- * Client timing: a 10 s request timeout, and an indefinite
- * request is retried up to 5 attempts within 30 s.
+ * Client timing: a 10 s request timeout, which is longer than any server-side timeout, and an
+ * indefinite request is retried up to 5 attempts within 30 s.
  */
 public record ClientSettings(
         Duration requestTimeout, int maxAttempts, Duration retryWindow, Duration backoffBase, Duration backoffMax) {
