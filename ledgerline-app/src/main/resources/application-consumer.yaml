@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    username: ledgerline_consumer
+    password: ${LEDGERLINE_CONSUMER_PASSWORD}
+    hikari:
+      maximum-pool-size: 2
+  flyway:
+    # Only the api role migrates.
+    enabled: false

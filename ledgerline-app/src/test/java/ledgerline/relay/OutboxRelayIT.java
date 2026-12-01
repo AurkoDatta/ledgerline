@@ -40,8 +40,9 @@ import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * The relay role against a real Postgres and Kafka. Outbox rows are written with plain SQL as the
- * app role, the same rows posting writes. The context is closed after this class, so the relay
- * never publishes rows that later test classes expect to find unpublished.
+ * app role, in the same shape posting writes, so a consumer reading the shared topic later can
+ * apply them. The context is closed after this class, so the relay never publishes rows that later
+ * test classes expect to find unpublished.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("relay")
@@ -155,13 +156,17 @@ class OutboxRelayIT {
     private static Row insertOutboxRow(Connection app, UUID transferId) throws SQLException {
         try (PreparedStatement ps = app.prepareStatement("""
                 INSERT INTO ledger.outbox (event_id, transfer_id, event_type, payload)
-                SELECT g.e, ?, 'TransferPosted',
+                SELECT g.e, t.id, 'TransferPosted',
                        jsonb_build_object('eventId', g.e, 'eventType', 'TransferPosted', 'version', 1,
-                                          'transferId', ?::text)
-                FROM (SELECT uuidv7() AS e) g
+                                          'transferId', t.id, 'debitAccountId', t.debit_account_id,
+                                          'creditAccountId', t.credit_account_id, 'amount', t.amount,
+                                          'currency', t.currency, 'reference', t.reference,
+                                          'postedAt', to_char(t.posted_at AT TIME ZONE 'UTC',
+                                                              'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
+                FROM (SELECT uuidv7() AS e) g, ledger.transfer t
+                WHERE t.id = ?
                 RETURNING id, event_id""")) {
             ps.setObject(1, transferId);
-            ps.setObject(2, transferId);
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
                 return new Row(rs.getLong(1), rs.getObject(2, UUID.class), transferId);
@@ -241,6 +246,10 @@ class OutboxRelayIT {
                     throw new AssertionError("Could not read the topic to its end");
                 }
                 for (ConsumerRecord<String, String> record : consumer.poll(Duration.ofMillis(200))) {
+                    // Other test classes put records without this header on the shared topic.
+                    if (record.headers().lastHeader("event-id") == null) {
+                        continue;
+                    }
                     UUID eventId = UUID.fromString(header(record, "event-id"));
                     if (wanted.contains(eventId)) {
                         found.computeIfAbsent(eventId, k -> new ArrayList<>()).add(record);

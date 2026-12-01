@@ -108,6 +108,25 @@ services:
       retries: 30
       start_period: 10s
 
+  consumer:
+    image: ledgerline:local
+    environment:
+      <<: *db-passwords
+      LEDGERLINE_ROLE: consumer
+      LEDGERLINE_DB_HOST: postgres
+      LEDGERLINE_KAFKA_BOOTSTRAP: kafka:9092
+    depends_on:
+      api:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
   # Metrics stack, off by default: docker compose --profile observability up
   prometheus:
     image: prom/prometheus:v3.16.0

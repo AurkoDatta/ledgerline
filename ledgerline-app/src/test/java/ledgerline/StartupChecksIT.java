@@ -38,6 +38,12 @@ class StartupChecksIT {
     }
 
     @Test
+    void refusesTheSkipInboxSwitchWithoutTheMutationProfile() {
+        assertThatThrownBy(() -> start(List.of("consumer"), Map.of("LEDGERLINE_MUTATION_SKIP_INBOX", "true")))
+                .hasStackTraceContaining("ledgerline.mutation.* is set but the 'mutation' profile is not active");
+    }
+
+    @Test
     void refusesAMutationEnvironmentVariableWithoutTheMutationProfile() {
         assertThatThrownBy(() -> start(List.of("api"), Map.of("LEDGERLINE_MUTATION_SKIP_IDEMPOTENCY", "true")))
                 .hasStackTraceContaining("ledgerline.mutation.* is set but the 'mutation' profile is not active");
