@@ -166,9 +166,9 @@ class TransferApiIT extends PostgresIntegrationTest {
         }
 
         @Test
-        void readsNeedTheKeyToo() {
-            assertThat(api.send("GET", "/v1/accounts/" + alice, null, headers("X-Api-Key", null)).statusCode())
-                    .isEqualTo(401);
+        void readsNeedTheKeyTooAndTheirProblemHasNoOutcome() {
+            assertProblem(api.send("GET", "/v1/accounts/" + alice, null, headers("X-Api-Key", null)), 401,
+                    "UNAUTHORIZED", null);
         }
 
         @Test
@@ -277,8 +277,8 @@ class TransferApiIT extends PostgresIntegrationTest {
 
         @Test
         void getByUnknownOrMalformedIdIs404() {
-            assertProblem(api.get("/v1/transfers/" + UUID.randomUUID()), 404, "TRANSFER_NOT_FOUND", "not_applied");
-            assertProblem(api.get("/v1/transfers/not-a-uuid"), 404, "TRANSFER_NOT_FOUND", "not_applied");
+            assertProblem(api.get("/v1/transfers/" + UUID.randomUUID()), 404, "TRANSFER_NOT_FOUND", null);
+            assertProblem(api.get("/v1/transfers/not-a-uuid"), 404, "TRANSFER_NOT_FOUND", null);
         }
 
         @Test
@@ -305,12 +305,19 @@ class TransferApiIT extends PostgresIntegrationTest {
             assertThat(body.get("httpStatus").asInt()).isEqualTo(422);
         }
 
+        /** A 404 here must not read as "not applied": the client's own request may still be running. */
         @Test
-        void getByUnknownKeyIs404() {
-            assertThat(api.get("/v1/transfers?idempotencyKey=" + key()).statusCode()).isEqualTo(404);
+        void getByUnknownKeyIs404WithNoOutcome() {
+            assertProblem(api.get("/v1/transfers?idempotencyKey=" + key()), 404, "TRANSFER_NOT_FOUND", null);
+        }
+
+        @Test
+        void aMalformedKeyOnTheReadIs400WithNoOutcome() {
+            assertProblem(api.get("/v1/transfers?idempotencyKey=has%20space"), 400, "VALIDATION_FAILED", null);
         }
     }
 
+    /** {@code outcome} null means the body must not have the field, as for every read. */
     private void assertProblem(HttpResponse<String> response, int status, String code, String outcome) {
         assertThat(response.statusCode()).isEqualTo(status);
         assertThat(response.headers().firstValue("Content-Type")).hasValueSatisfying(
@@ -318,7 +325,11 @@ class TransferApiIT extends PostgresIntegrationTest {
         JsonNode body = json.readTree(response.body());
         assertThat(body.get("status").asInt()).isEqualTo(status);
         assertThat(body.get("code").asString()).isEqualTo(code);
-        assertThat(body.get("outcome").asString()).isEqualTo(outcome);
+        if (outcome == null) {
+            assertThat(body.has("outcome")).as("reads carry no outcome").isFalse();
+        } else {
+            assertThat(body.get("outcome").asString()).isEqualTo(outcome);
+        }
         assertThat(body.get("type").asString()).isEqualTo("about:blank");
         assertThat(body.has("title")).isTrue();
     }

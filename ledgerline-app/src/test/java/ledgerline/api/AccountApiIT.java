@@ -67,6 +67,7 @@ class AccountApiIT extends PostgresIntegrationTest {
 
         assertThat(response.statusCode()).isEqualTo(409);
         assertThat(json.readTree(response.body()).get("code").asString()).isEqualTo("ACCOUNT_EXISTS_DIFFERENT");
+        assertThat(json.readTree(response.body()).get("outcome").asString()).isEqualTo("not_applied");
         assertThat(json.readTree(api.get("/v1/accounts/" + id).body()).get("currency").asString()).isEqualTo("USD");
     }
 
@@ -98,5 +99,6 @@ class AccountApiIT extends PostgresIntegrationTest {
 
         assertThat(response.statusCode()).isEqualTo(404);
         assertThat(json.readTree(response.body()).get("code").asString()).isEqualTo("ACCOUNT_NOT_FOUND");
+        assertThat(json.readTree(response.body()).has("outcome")).isFalse();
     }
 }

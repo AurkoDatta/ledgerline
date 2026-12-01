@@ -29,15 +29,18 @@ class ApiKeyFilter extends OncePerRequestFilter {
     private static final String PROTECTED_PREFIX = "/v1/";
 
     private final byte[] expectedDigest;
-    private final byte[] unauthorizedBody;
+    private final byte[] unauthorizedWrite;
+    private final byte[] unauthorizedRead;
 
     ApiKeyFilter(@Value("${ledgerline.api-key:}") String apiKey, JsonMapper json) {
         if (apiKey.isBlank()) {
             throw new IllegalStateException("LEDGERLINE_API_KEY must be set for the api role");
         }
         this.expectedDigest = sha256(apiKey);
-        this.unauthorizedBody = json.writeValueAsBytes(Problem.of(401, "Unauthorized", "UNAUTHORIZED",
-                "A valid " + HEADER + " header is required", Problem.NOT_APPLIED));
+        Problem problem = Problem.of(401, "Unauthorized", "UNAUTHORIZED",
+                "A valid " + HEADER + " header is required", Problem.NOT_APPLIED);
+        this.unauthorizedWrite = json.writeValueAsBytes(problem);
+        this.unauthorizedRead = json.writeValueAsBytes(problem.withoutOutcome());
     }
 
     @Override
@@ -55,7 +58,7 @@ class ApiKeyFilter extends OncePerRequestFilter {
         }
         response.setStatus(401);
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
-        response.getOutputStream().write(unauthorizedBody);
+        response.getOutputStream().write(Problem.isRead(request.getMethod()) ? unauthorizedRead : unauthorizedWrite);
     }
 
     private static byte[] sha256(String value) {

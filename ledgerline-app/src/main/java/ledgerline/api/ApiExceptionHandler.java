@@ -16,12 +16,14 @@ import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
- * Maps every failure to an RFC 9457 problem with {@code code} and {@code outcome}. Errors before
- * COMMIT are definite ({@code not_applied}); errors at or after it are {@code unknown}.
+ * Maps every failure to an RFC 9457 problem with {@code code} and, for writes, {@code outcome}.
+ * Errors before COMMIT are definite ({@code not_applied}); errors at or after it are {@code unknown}.
  */
 @RestControllerAdvice
 @Profile("api")
@@ -92,6 +94,11 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return ResponseEntity.status(problem.status())
                 .headers(headers)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
-                .body(problem);
+                .body(isRead() ? problem.withoutOutcome() : problem);
+    }
+
+    private static boolean isRead() {
+        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes
+                && Problem.isRead(attributes.getRequest().getMethod());
     }
 }
