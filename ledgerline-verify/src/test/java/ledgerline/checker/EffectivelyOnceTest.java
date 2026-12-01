@@ -144,6 +144,27 @@ class EffectivelyOnceTest extends CheckerTestBase {
     }
 
     @Test
+    void failsWhenAnEventHasOneExtraEffectRow() {
+        ScratchLedger.corrupt("INSERT INTO downstream.account_activity "
+                + "(event_id, transfer_id, account_id, signed_amount, posted_at) "
+                + "SELECT event_id, transfer_id, account_id, signed_amount, posted_at "
+                + "FROM downstream.account_activity WHERE transfer_id = '" + transfer1 + "' "
+                + "ORDER BY id LIMIT 1");
+
+        failing("I6.effect-duplicate");
+    }
+
+    @Test
+    void failsWhenTotalsExistForAnAccountTheLedgerDoesNotHave() {
+        ScratchLedger.corrupt("INSERT INTO downstream.account_totals (account_id, net, event_count) "
+                + "VALUES ('ghost', 5, 1)");
+
+        CheckResult result = failing("I6.totals-mismatch");
+
+        assertThat(result.examples()).anyMatch(v -> v.subject().equals("ghost"));
+    }
+
+    @Test
     void failsWhenTheEffectsAreNotTheDebitAndCredit() {
         ScratchLedger.corrupt("UPDATE downstream.account_activity SET signed_amount = -signed_amount "
                 + "WHERE transfer_id = '" + transfer1 + "'");
