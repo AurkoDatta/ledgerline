@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: ledgerline
+  profiles:
+    active: ${LEDGERLINE_ROLE:api}
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: jdbc:postgresql://${LEDGERLINE_DB_HOST:localhost}:${LEDGERLINE_DB_PORT:5432}/${LEDGERLINE_DB_NAME:ledgerline}?connectTimeout=2&socketTimeout=8&tcpKeepAlive=true
+    username: ledgerline_app
+    password: ${LEDGERLINE_APP_PASSWORD}
+    hikari:
+      connection-timeout: 2000
+      validation-timeout: 1000
+      keepalive-time: 30000
+      max-lifetime: 600000
+  flyway:
+    user: ledgerline_owner
+    password: ${LEDGERLINE_OWNER_PASSWORD}
+    # Flyway keeps its history table in its own schema so V1 creates the ledger schema itself.
+    default-schema: flyway
+    schemas: flyway
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
