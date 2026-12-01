@@ -113,9 +113,11 @@ class ReconciliationAcceptanceIT extends AcceptanceTest {
             Path file = dir.resolve("settlement-" + seed + ".csv");
             generate(seed, EnumSet.allOf(BreakType.class)).writeTo(file);
 
-            Set<String> planted = manifestPairs(JSON.readTree(Files.readString(
-                    file.resolveSibling(file.getFileName() + ".planted.json"), StandardCharsets.UTF_8)));
+            JsonNode manifest = JSON.readTree(Files.readString(
+                    file.resolveSibling(file.getFileName() + ".planted.json"), StandardCharsets.UTF_8));
+            Set<String> planted = manifestPairs(manifest);
             JsonNode report = reconcile(Files.readString(file, StandardCharsets.UTF_8));
+            assertSameDetails(manifest, report);
 
             assertThat(planted).hasSize(4);
             assertThat(reportPairs(report)).as("seed " + seed).isEqualTo(planted);
@@ -149,6 +151,26 @@ class ReconciliationAcceptanceIT extends AcceptanceTest {
         assertThat(report.get("driftAmount").asLong()).isZero();
         assertThat(report.get("matched").asInt()).isEqualTo(2 * TRANSFERS_PER_DIRECTION);
         assertThat(report.get("rowCount").asInt()).isEqualTo(2 * TRANSFERS_PER_DIRECTION);
+    }
+
+    /** The manifest is unsigned and the report signed, so amounts compare by absolute value. */
+    private static void assertSameDetails(JsonNode manifest, JsonNode report) {
+        for (JsonNode planted : manifest.get("planted")) {
+            String key = planted.get("type").asString() + " " + planted.get("transferRef").asString();
+            JsonNode reported = report.get("breaks").valueStream()
+                    .filter(b -> key.equals(b.get("type").asString() + " " + b.get("transferRef").asString()))
+                    .findFirst().orElseThrow(() -> new AssertionError("not reported: " + key));
+            for (String field : List.of("bankRef", "ledgerDate", "bankDate")) {
+                assertThat(reported.get(field)).as(key + " " + field).isEqualTo(planted.get(field));
+            }
+            for (String field : List.of("ledgerAmount", "bankAmount")) {
+                assertThat(reported.get(field).isNull()).as(key + " " + field + " null").isEqualTo(planted.get(field).isNull());
+                if (!planted.get(field).isNull()) {
+                    assertThat(Math.abs(reported.get(field).asLong())).as(key + " " + field)
+                            .isEqualTo(planted.get(field).asLong());
+                }
+            }
+        }
     }
 
     private static Set<String> manifestPairs(JsonNode manifest) {
