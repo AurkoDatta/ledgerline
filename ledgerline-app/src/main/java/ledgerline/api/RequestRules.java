@@ -1,9 +1,10 @@
 package ledgerline.api;
 
-import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.util.regex.Pattern;
 
 import ledgerline.transfer.TransferRequest;
+import tools.jackson.databind.JsonNode;
 
 /** Validation at the API boundary. Anything that passes here also passes the schema's CHECKs. */
 final class RequestRules {
@@ -13,7 +14,7 @@ final class RequestRules {
     private static final Pattern ACCOUNT_ID = Pattern.compile("^[A-Za-z0-9._:-]{1,64}$");
     private static final Pattern CURRENCY = Pattern.compile("^[A-Z]{3}$");
     private static final Pattern IDEMPOTENCY_KEY = Pattern.compile("^[A-Za-z0-9_-]{1,128}$");
-    private static final BigDecimal MAX_AMOUNT = BigDecimal.valueOf(1_000_000_000_000_000L);
+    private static final BigInteger MAX_AMOUNT = BigInteger.valueOf(1_000_000_000_000_000L);
     private static final int MAX_REFERENCE = 64;
 
     private RequestRules() {
@@ -34,17 +35,15 @@ final class RequestRules {
                 value, "Idempotency-Key must match " + IDEMPOTENCY_KEY.pattern());
     }
 
-    /** Whole minor units only: 12.5 is refused rather than truncated. */
-    static long amount(BigDecimal value) {
-        boolean valid = value != null
-                && value.stripTrailingZeros().scale() <= 0
-                && value.compareTo(BigDecimal.ONE) >= 0
-                && value.compareTo(MAX_AMOUNT) <= 0;
-        if (!valid) {
+    /** A JSON integer of minor units only: "100", 100.0, 1e2 and 12.5 are refused rather than coerced. */
+    static long amount(JsonNode value) {
+        boolean integer = value != null && value.isIntegralNumber();
+        BigInteger amount = integer ? value.bigIntegerValue() : null;
+        if (amount == null || amount.signum() <= 0 || amount.compareTo(MAX_AMOUNT) > 0) {
             throw ApiProblem.badRequest(VALIDATION_FAILED,
-                    "amount must be a whole number of minor units from 1 to " + MAX_AMOUNT.toPlainString());
+                    "amount must be a JSON integer of minor units from 1 to " + MAX_AMOUNT);
         }
-        return value.longValueExact();
+        return amount.longValueExact();
     }
 
     static String reference(String value) {

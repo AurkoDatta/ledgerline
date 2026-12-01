@@ -67,9 +67,10 @@ class StartupChecksIT {
     }
 
     @Test
-    void refusesToStartWhenTheAppRoleCannotLogIn() {
+    void refusesToStartWhenTheAppRoleCannotLogInBeforeAcceptingRequests(CapturedOutput output) {
         assertThatThrownBy(() -> start(List.of("api"), Map.of(), "spring.datasource.password=wrong"))
                 .hasStackTraceContaining("password authentication failed for user \"ledgerline_app\"");
+        assertThat(output.getOut()).doesNotContain("Tomcat started on port");
     }
 
     /**

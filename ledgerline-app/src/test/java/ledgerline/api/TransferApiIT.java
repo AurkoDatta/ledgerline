@@ -111,6 +111,13 @@ class TransferApiIT extends PostgresIntegrationTest {
                 "{\"creditAccountId\":\"%2$s\",\"amount\":5,\"currency\":\"USD\"}",
                 "{\"debitAccountId\":\"%1$s\",\"creditAccountId\":\"%2$s\",\"amount\":5,\"currency\":\"USD\",\"reference\":\"\"}",
                 "{\"debitAccountId\":\"%1$s\",\"creditAccountId\":\"%2$s\",\"amount\":\"x\",\"currency\":\"USD\"}",
+                "{\"debitAccountId\":\"%1$s\",\"creditAccountId\":\"%2$s\",\"amount\":\"100\",\"currency\":\"USD\"}",
+                "{\"debitAccountId\":\"%1$s\",\"creditAccountId\":\"%2$s\",\"amount\":1e2,\"currency\":\"USD\"}",
+                "{\"debitAccountId\":\"%1$s\",\"creditAccountId\":\"%2$s\",\"amount\":100.0,\"currency\":\"USD\"}",
+                "{\"debitAccountId\":\"%1$s\",\"creditAccountId\":\"%2$s\",\"amount\":-5,\"currency\":\"USD\"}",
+                "{\"debitAccountId\":\"%1$s\",\"creditAccountId\":\"%2$s\",\"amount\":true,\"currency\":\"USD\"}",
+                "{\"debitAccountId\":\"%1$s\",\"creditAccountId\":\"%2$s\",\"amount\":null,\"currency\":\"USD\"}",
+                "{\"debitAccountId\":\"%1$s\",\"creditAccountId\":\"%2$s\",\"amount\":99999999999999999999999,\"currency\":\"USD\"}",
                 "{\"debitAccountId\":",
                 "[]"})
         void invalidBodiesAre400ValidationFailedAndStoreNothing(String template) {
