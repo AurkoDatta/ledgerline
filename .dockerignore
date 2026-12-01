@@ -1,0 +1,8 @@
+.git/
+.team/
+.idea/
+.vscode/
+results/
+**/target/
+*.iml
+.DS_Store

@@ -1,0 +1,65 @@
+# Local stack. The passwords and API key below are development defaults only;
+# override them through the environment for anything other than a local run.
+
+x-db-passwords: &db-passwords
+  LEDGERLINE_OWNER_PASSWORD: ${LEDGERLINE_OWNER_PASSWORD:-dev-only-owner}
+  LEDGERLINE_APP_PASSWORD: ${LEDGERLINE_APP_PASSWORD:-dev-only-app}
+  LEDGERLINE_RELAY_PASSWORD: ${LEDGERLINE_RELAY_PASSWORD:-dev-only-relay}
+  LEDGERLINE_CONSUMER_PASSWORD: ${LEDGERLINE_CONSUMER_PASSWORD:-dev-only-consumer}
+  LEDGERLINE_CHECKER_PASSWORD: ${LEDGERLINE_CHECKER_PASSWORD:-dev-only-checker}
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      <<: *db-passwords
+      POSTGRES_DB: ledgerline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev-only-superuser}
+    command:
+      - postgres
+      - -c
+      - max_connections=100
+      - -c
+      - tcp_keepalives_idle=10
+      - -c
+      - tcp_keepalives_interval=5
+      - -c
+      - tcp_keepalives_count=3
+      - -c
+      - log_lock_waits=on
+      # Durability settings stay at their safe defaults; written out so nobody turns them off for speed.
+      - -c
+      - fsync=on
+      - -c
+      - synchronous_commit=on
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ledgerline"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: .
+    image: ledgerline:local
+    environment:
+      <<: *db-passwords
+      LEDGERLINE_ROLE: api
+      LEDGERLINE_DB_HOST: postgres
+      LEDGERLINE_API_KEY: ${LEDGERLINE_API_KEY:-dev-only-api-key}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  pgdata:
