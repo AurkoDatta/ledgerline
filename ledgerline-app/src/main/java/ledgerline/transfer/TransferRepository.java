@@ -1,0 +1,71 @@
+package ledgerline.transfer;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class TransferRepository {
+
+    private final JdbcClient jdbc;
+
+    public TransferRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public Transfer insert(String key, TransferRequest r) {
+        return jdbc.sql("""
+                        INSERT INTO ledger.transfer
+                            (idempotency_key, debit_account_id, credit_account_id, amount, currency, reference)
+                        VALUES (:key, :debit, :credit, :amount, :currency, :reference)
+                        RETURNING id, posted_at""")
+                .param("key", key)
+                .param("debit", r.debitAccountId())
+                .param("credit", r.creditAccountId())
+                .param("amount", r.amount())
+                .param("currency", r.currency())
+                .param("reference", r.reference())
+                .query((rs, n) -> new Transfer(
+                        rs.getObject("id", UUID.class), key, r.debitAccountId(), r.creditAccountId(),
+                        r.amount(), r.currency(), r.reference(),
+                        rs.getObject("posted_at", OffsetDateTime.class).toInstant()))
+                .single();
+    }
+
+    public void insertEntry(UUID transferId, String accountId, Direction direction, long amount,
+                            long accountSeq, long balanceAfter) {
+        jdbc.sql("""
+                        INSERT INTO ledger.entry (transfer_id, account_id, direction, amount, account_seq, balance_after)
+                        VALUES (:transfer, :account, :direction, :amount, :seq, :balanceAfter)""")
+                .param("transfer", transferId)
+                .param("account", accountId)
+                .param("direction", direction.code())
+                .param("amount", amount)
+                .param("seq", accountSeq)
+                .param("balanceAfter", balanceAfter)
+                .update();
+    }
+
+    public enum Direction {
+        DEBIT("D", -1),
+        CREDIT("C", 1);
+
+        private final String code;
+        private final int sign;
+
+        Direction(String code, int sign) {
+            this.code = code;
+            this.sign = sign;
+        }
+
+        public String code() {
+            return code;
+        }
+
+        public long signed(long amount) {
+            return sign * amount;
+        }
+    }
+}
