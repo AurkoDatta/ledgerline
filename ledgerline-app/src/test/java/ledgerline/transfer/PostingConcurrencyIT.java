@@ -6,6 +6,7 @@ import static ledgerline.transfer.PostingFixture.key;
 import static ledgerline.transfer.PostingFixture.usd;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -22,12 +23,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * Concurrency on real Postgres. Thread counts stay near the api pool size (16) so a slow runner
- * waits on the pool and the row locks, not on the 2 s connection or lock timeouts.
+ * Concurrency on real Postgres. Posts follow the client contract: a definite not_applied failure or
+ * a key still in flight is retried with the same key, so a slow runner that hits the 2 s pool or lock
+ * timeout does not fail a test. A deadlock is never retried: it fails the test at once.
  */
 class PostingConcurrencyIT extends PostgresIntegrationTest {
 
     private static final int THREADS = 24;
+    private static final int MAX_ATTEMPTS = 10;
+    private static final String DEADLOCK_DETECTED = "40P01";
 
     @Autowired
     PostingService posting;
@@ -48,7 +52,7 @@ class PostingConcurrencyIT extends PostgresIntegrationTest {
             List<PostingOutcome> mine = new ArrayList<>();
             for (int i = 0; i < perThread; i++) {
                 boolean forward = (thread + i) % 2 == 0;
-                mine.add(PostingFixture.post(posting, forward ? usd(a, b, 3) : usd(b, a, 3)));
+                mine.add(postWithRetry(key(), forward ? usd(a, b, 3) : usd(b, a, 3)));
             }
             return mine;
         });
@@ -68,7 +72,7 @@ class PostingConcurrencyIT extends PostgresIntegrationTest {
         String credit = fundedAccount(accounts, posting, 0);
 
         List<PostingOutcome> outcomes = runConcurrently(THREADS * 2,
-                thread -> () -> List.of(PostingFixture.post(posting, usd(debit, credit, amount))));
+                thread -> () -> List.of(postWithRetry(key(), usd(debit, credit, amount))));
 
         assertThat(outcomes).filteredOn(o -> o instanceof PostingOutcome.Posted).hasSize(affordable);
         assertThat(outcomes).filteredOn(o -> o instanceof PostingOutcome.Rejected r
@@ -86,13 +90,37 @@ class PostingConcurrencyIT extends PostgresIntegrationTest {
         TransferRequest request = usd(debit, credit, 10);
 
         List<PostingOutcome> outcomes = runConcurrently(20,
-                thread -> () -> List.of(posting.post(key, hash(request), request)));
+                thread -> () -> List.of(postWithRetry(key, request)));
 
         assertThat(outcomes).filteredOn(o -> o instanceof PostingOutcome.Posted).hasSize(1);
         assertThat(outcomes).filteredOn(o -> o instanceof PostingOutcome.Replayed).hasSize(19);
         assertThat(jdbc.sql("SELECT count(*) FROM ledger.transfer WHERE idempotency_key = :key")
                 .param("key", key).query(Long.class).single()).isEqualTo(1);
         assertThat(accounts.find(debit).orElseThrow().balance()).isEqualTo(990);
+    }
+
+    /** Retries what the contract says is safe to retry; rethrows a deadlock and anything else. */
+    private PostingOutcome postWithRetry(String key, TransferRequest request) throws InterruptedException {
+        for (int attempt = 1; ; attempt++) {
+            try {
+                return posting.post(key, hash(request), request);
+            } catch (PostingFailure failure) {
+                boolean retryable = failure.kind() != PostingFailure.Kind.UNKNOWN && !isDeadlock(failure);
+                if (!retryable || attempt == MAX_ATTEMPTS) {
+                    throw failure;
+                }
+                Thread.sleep(50L * attempt);
+            }
+        }
+    }
+
+    private static boolean isDeadlock(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof SQLException sql && DEADLOCK_DETECTED.equals(sql.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static List<PostingOutcome> runConcurrently(int threads, Worker worker) throws Exception {
