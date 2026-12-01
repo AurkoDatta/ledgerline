@@ -103,6 +103,15 @@ class IdempotencyAndDurabilityTest extends CheckerTestBase {
     }
 
     @Test
+    void i4FailsWhenTheAcknowledgedIdIsStoredUnderAnotherKeyWithIdenticalContent() {
+        UUID twin = ScratchLedger.post("t-twin", "A", "B", 300);
+        CheckResult result = check("I4-durability", HistoryBuilder.history()
+                .ok("transfer", "t-1", "A", "B", 300, twin).build());
+        assertThat(result.status()).isEqualTo(Status.FAIL);
+        assertThat(result.examples()).extracting(Violation::subCheck).containsOnly("I4.content-mismatch");
+    }
+
+    @Test
     void i4FailsWhenTheDebitAccountDiffers() {
         assertContentMismatch(HistoryBuilder.history().ok("transfer", "t-1", "F", "B", 300, transfer1));
     }

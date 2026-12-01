@@ -26,7 +26,13 @@ public final class HistoryReader {
         EndTolerantStream tolerant = null;
         InputStream stream = Files.newInputStream(file);
         if (file.getFileName().toString().endsWith(".gz")) {
-            tolerant = new EndTolerantStream(new GZIPInputStream(stream));
+            try {
+                tolerant = new EndTolerantStream(new GZIPInputStream(stream));
+            } catch (EOFException noHeader) {
+                // Killed before the first flush: the file is empty or ends inside the gzip header.
+                stream.close();
+                return new History(List.of(), true);
+            }
             stream = tolerant;
         }
         List<HistoryEvent> events = new ArrayList<>();

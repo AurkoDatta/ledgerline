@@ -297,4 +297,17 @@ class LedgerClientTest {
         long gapMs = (recorded.get(1).invoke().t() - recorded.get(0).completion().t()) / 1_000_000;
         assertThat(gapMs).isBetween(190L, 600L);
     }
+
+    @Test
+    void noNewAttemptStartsWithUnderOneSecondLeftInTheWindow() {
+        ClientSettings settings = new ClientSettings(
+                Duration.ofSeconds(2), 5, Duration.ofMillis(1_500), Duration.ofMillis(1), Duration.ofMillis(1));
+        client = new LedgerClient(URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
+                "test-key", history, System.nanoTime(), settings);
+        script = n -> new Reply(500, problem("INTERNAL", "unknown"), 700, false);
+        RequestResult result = client.transfer(1, SPEC);
+        assertThat(result.attempts()).isEqualTo(1);
+        assertThat(result.outcome()).isEqualTo(Outcome.INDEFINITE);
+        assertThat(seen).hasSize(1);
+    }
 }

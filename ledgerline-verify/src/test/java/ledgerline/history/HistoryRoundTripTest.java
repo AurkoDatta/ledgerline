@@ -167,4 +167,26 @@ class HistoryRoundTripTest {
         }
         assertThatThrownBy(() -> HistoryReader.read(file)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void anEmptyGzipFileIsAnEmptyTruncatedHistory() throws IOException {
+        Path file = dir.resolve("empty.jsonl.gz");
+        Files.write(file, new byte[0]);
+        History read = HistoryReader.read(file);
+        assertThat(read.events()).isEmpty();
+        assertThat(read.truncated()).isTrue();
+    }
+
+    @Test
+    void aGzipFileCutInsideItsHeaderIsAnEmptyTruncatedHistory() throws IOException {
+        Path whole = dir.resolve("whole.jsonl.gz");
+        try (HistoryWriter w = HistoryWriter.open(whole)) {
+            w.append(invoke(1, 1, "k"));
+        }
+        Path cut = dir.resolve("cut.jsonl.gz");
+        Files.write(cut, java.util.Arrays.copyOf(Files.readAllBytes(whole), 5));
+        History read = HistoryReader.read(cut);
+        assertThat(read.events()).isEmpty();
+        assertThat(read.truncated()).isTrue();
+    }
 }
