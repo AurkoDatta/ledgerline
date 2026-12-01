@@ -249,4 +249,10 @@ class SettlementGeneratorTest {
         assertThatThrownBy(() -> SettlementGenerator.generate(source(List.of()), DAY, 1L, null))
                 .isInstanceOf(NullPointerException.class).hasMessageContaining("plants");
     }
+
+    @Test
+    void movementAmountAboveTheLedgerCapIsRejected() {
+        assertThatThrownBy(() -> new NostroMovement(UUID.randomUUID(), Instant.parse("2026-12-01T00:00:00Z"),
+                Direction.C, NostroMovement.MAX_AMOUNT + 1, "USD")).isInstanceOf(IllegalArgumentException.class);
+    }
 }

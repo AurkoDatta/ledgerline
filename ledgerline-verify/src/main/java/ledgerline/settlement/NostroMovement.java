@@ -9,12 +9,15 @@ import java.util.UUID;
  */
 public record NostroMovement(UUID transferId, Instant postedAt, Direction direction, long amount, String currency) {
 
+    /** The ledger's amount cap. */
+    public static final long MAX_AMOUNT = 1_000_000_000_000_000L;
+
     public NostroMovement {
         if (transferId == null || postedAt == null || direction == null || currency == null) {
             throw new IllegalArgumentException("nostro movement fields must not be null");
         }
-        if (amount <= 0) {
-            throw new IllegalArgumentException("amount must be positive: " + amount);
+        if (amount <= 0 || amount > MAX_AMOUNT) {
+            throw new IllegalArgumentException("amount must be 1 to " + MAX_AMOUNT + ": " + amount);
         }
     }
 }
