@@ -6,7 +6,7 @@ This is Stage 1: one Postgres node, one API process, no message broker. Fault in
 
 ## Quickstart
 
-You need Docker (Docker Desktop on a Mac). No JDK is needed to run it. From a clone of this repository:
+You need Docker (Docker Desktop on a Mac) and a free port 8080. No JDK is needed to run it. From a clone of this repository:
 
 ```sh
 docker compose up --build -d --wait
@@ -15,7 +15,7 @@ docker compose up --build -d --wait
 The first build downloads Maven and the dependencies inside the image, which can take a few minutes; later starts take seconds. When the command returns, Postgres and the API are healthy:
 
 ```sh
-curl -s localhost:8080/actuator/health
+curl -s -w '\n' localhost:8080/actuator/health
 ```
 
 ```json
@@ -27,9 +27,9 @@ Every `/v1` request needs the `X-Api-Key` header. Compose sets the key to `dev-o
 Open a funding account that may go negative, and two customer accounts that may not:
 
 ```sh
-curl -s -X PUT localhost:8080/v1/accounts/funding-usd -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -d '{"currency":"USD","allowOverdraft":true}'
-curl -s -X PUT localhost:8080/v1/accounts/alice -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -d '{"currency":"USD","allowOverdraft":false}'
-curl -s -X PUT localhost:8080/v1/accounts/bob -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -d '{"currency":"USD","allowOverdraft":false}'
+curl -s -w '\n' -X PUT localhost:8080/v1/accounts/funding-usd -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -d '{"currency":"USD","allowOverdraft":true}'
+curl -s -w '\n' -X PUT localhost:8080/v1/accounts/alice -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -d '{"currency":"USD","allowOverdraft":false}'
+curl -s -w '\n' -X PUT localhost:8080/v1/accounts/bob -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -d '{"currency":"USD","allowOverdraft":false}'
 ```
 
 ```json
@@ -38,11 +38,11 @@ curl -s -X PUT localhost:8080/v1/accounts/bob -H 'X-Api-Key: dev-only-api-key' -
 {"id":"bob","currency":"USD","allowOverdraft":false,"balance":0,"entrySeq":0,"createdAt":"2026-12-01T10:28:03.577Z"}
 ```
 
-Money enters the ledger only as a transfer from the funding account. Amounts are integers in minor units (10000 is 100.00 USD):
+Money enters the ledger only as a transfer from the funding account. Amounts are integers in minor units (10000 is 100.00 USD). The transfer responses list their fields in an unusual order, explained below the output:
 
 ```sh
-curl -s -X POST localhost:8080/v1/transfers -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -H 'Idempotency-Key: mint-alice-1' -d '{"debitAccountId":"funding-usd","creditAccountId":"alice","amount":10000,"currency":"USD"}'
-curl -s -X POST localhost:8080/v1/transfers -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -H 'Idempotency-Key: pay-bob-1' -d '{"debitAccountId":"alice","creditAccountId":"bob","amount":2500,"currency":"USD","reference":"inv-77"}'
+curl -s -w '\n' -X POST localhost:8080/v1/transfers -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -H 'Idempotency-Key: mint-alice-1' -d '{"debitAccountId":"funding-usd","creditAccountId":"alice","amount":10000,"currency":"USD"}'
+curl -s -w '\n' -X POST localhost:8080/v1/transfers -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -H 'Idempotency-Key: pay-bob-1' -d '{"debitAccountId":"alice","creditAccountId":"bob","amount":2500,"currency":"USD","reference":"inv-77"}'
 ```
 
 ```json
@@ -64,8 +64,8 @@ Idempotent-Replayed: true
 (other headers left out). No second transfer was posted. The same key with a different body is refused, and so is a payment Alice cannot cover:
 
 ```sh
-curl -s -X POST localhost:8080/v1/transfers -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -H 'Idempotency-Key: pay-bob-1' -d '{"debitAccountId":"alice","creditAccountId":"bob","amount":9999,"currency":"USD","reference":"inv-77"}'
-curl -s -X POST localhost:8080/v1/transfers -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -H 'Idempotency-Key: pay-bob-2' -d '{"debitAccountId":"alice","creditAccountId":"bob","amount":50000,"currency":"USD"}'
+curl -s -w '\n' -X POST localhost:8080/v1/transfers -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -H 'Idempotency-Key: pay-bob-1' -d '{"debitAccountId":"alice","creditAccountId":"bob","amount":9999,"currency":"USD","reference":"inv-77"}'
+curl -s -w '\n' -X POST localhost:8080/v1/transfers -H 'X-Api-Key: dev-only-api-key' -H 'Content-Type: application/json' -H 'Idempotency-Key: pay-bob-2' -d '{"debitAccountId":"alice","creditAccountId":"bob","amount":50000,"currency":"USD"}'
 ```
 
 ```json
@@ -76,8 +76,8 @@ curl -s -X POST localhost:8080/v1/transfers -H 'X-Api-Key: dev-only-api-key' -H 
 The 422 is stored under `pay-bob-2`, so retrying that key returns the same 422 even after Alice is funded. Balances after all of this:
 
 ```sh
-curl -s localhost:8080/v1/accounts/alice -H 'X-Api-Key: dev-only-api-key'
-curl -s localhost:8080/v1/accounts/bob -H 'X-Api-Key: dev-only-api-key'
+curl -s -w '\n' localhost:8080/v1/accounts/alice -H 'X-Api-Key: dev-only-api-key'
+curl -s -w '\n' localhost:8080/v1/accounts/bob -H 'X-Api-Key: dev-only-api-key'
 ```
 
 ```json
@@ -97,6 +97,12 @@ Building needs JDK 21 (the build refuses other versions) and a running Docker, w
 
 ```sh
 ./mvnw verify
+```
+
+If your default `java` is another version, point the build at a JDK 21 for that command:
+
+```sh
+JAVA_HOME=/path/to/jdk-21 ./mvnw verify
 ```
 
 That runs the unit tests, the integration tests against `postgres:18.7`, and the acceptance tests in `ledgerline-it`, which drive the running app over HTTP and then run the checker.
