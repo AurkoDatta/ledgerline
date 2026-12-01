@@ -9,22 +9,25 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import javax.sql.DataSource;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
 /**
- * A scratch Postgres with the real roles script and the real V1 migration. Tests post clean data
+ * A scratch Postgres with the real roles script and every real migration, applied in version order. Tests post clean data
  * through the normal constraints and corrupt it as superuser with triggers off.
  */
 public final class ScratchLedger {
 
     private static final String IMAGE = "postgres:18.7";
     private static final Path ROLES = Path.of("..", "deploy", "postgres", "initdb", "01-roles.sql");
-    private static final Path V1 = Path.of("..", "ledgerline-schema", "src", "main", "resources", "db", "migration", "V1__ledger.sql");
+    private static final Path MIGRATIONS = Path.of("..", "ledgerline-schema", "src", "main", "resources", "db", "migration");
     private static final Map<String, String> PASSWORDS = Map.of(
             "ledgerline_owner", "owner-test", "ledgerline_app", "app-test", "ledgerline_relay", "relay-test",
             "ledgerline_consumer", "consumer-test", "ledgerline_checker", "checker-test");
@@ -45,14 +48,31 @@ public final class ScratchLedger {
         return container;
     }
 
-    /** Drops the ledger schema and applies V1 again, so each test starts empty. */
+    /** Drops the ledger and downstream schemas and applies every migration again, so each test starts empty. */
     public static void reset() {
         try (Connection c = superuser(); Statement s = c.createStatement()) {
             s.execute("DROP SCHEMA IF EXISTS ledger CASCADE");
-            s.execute(Files.readString(V1));
+            s.execute("DROP SCHEMA IF EXISTS downstream CASCADE");
+            for (Path migration : migrationsInOrder()) {
+                s.execute(Files.readString(migration));
+            }
         } catch (SQLException | IOException e) {
             throw new IllegalStateException("could not reset the scratch ledger", e);
         }
+    }
+
+    /** V1, V2, ... by version number, so V10 sorts after V9. */
+    private static List<Path> migrationsInOrder() throws IOException {
+        try (Stream<Path> files = Files.list(MIGRATIONS)) {
+            return files.filter(f -> f.getFileName().toString().matches("V\\d+__.*\\.sql"))
+                    .sorted(Comparator.comparingInt(ScratchLedger::version))
+                    .toList();
+        }
+    }
+
+    private static int version(Path migration) {
+        String name = migration.getFileName().toString();
+        return Integer.parseInt(name.substring(1, name.indexOf("__")));
     }
 
     public static String jdbcUrl() {

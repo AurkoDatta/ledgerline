@@ -25,6 +25,20 @@ public final class AcceptanceDatabase {
             "ledgerline_consumer", "consumer-test", "ledgerline_checker", "checker-test");
     private static final PostgreSQLContainer CONTAINER = start();
 
+    /** Each table only if it exists, so the wipe works on a database migrated to any version. */
+    private static final String TRUNCATE_STAGE2 = """
+            DO $$
+            DECLARE t text;
+            BEGIN
+                FOREACH t IN ARRAY ARRAY['ledger.outbox', 'ledger.recon_break', 'ledger.recon_run',
+                                         'downstream.inbox', 'downstream.account_activity',
+                                         'downstream.account_totals', 'downstream.dead_letter'] LOOP
+                    IF to_regclass(t) IS NOT NULL THEN
+                        EXECUTE 'TRUNCATE ' || t || ' RESTART IDENTITY CASCADE';
+                    END IF;
+                END LOOP;
+            END $$""";
+
     private AcceptanceDatabase() {}
 
     private static PostgreSQLContainer start() {
@@ -61,10 +75,16 @@ public final class AcceptanceDatabase {
         return ds;
     }
 
+    /** The data source for the downstream schema: the checker role reads it as well (DESIGN 13.1.1). */
+    public static DataSource downstreamCheckerDataSource() {
+        return checkerDataSource();
+    }
+
     /**
      * Empties the ledger tables so each test starts from nothing. The append-only triggers also
      * stop the owner, so this runs as superuser with triggers off, which is how a test may do it.
-     * Does nothing before the app has created the schema.
+     * Stage 2 tables (outbox, downstream, reconciliation)
+     * are emptied too when the migrations that create them have run.
      */
     public static void wipe() {
         try (Connection c = DriverManager.getConnection(
@@ -73,6 +93,7 @@ public final class AcceptanceDatabase {
             s.execute("SET session_replication_role = replica");
             s.execute("TRUNCATE ledger.entry, ledger.idempotency_key, ledger.transfer, ledger.account "
                     + "RESTART IDENTITY CASCADE");
+            s.execute(TRUNCATE_STAGE2);
         } catch (SQLException e) {
             throw new IllegalStateException("could not wipe the ledger: " + e.getMessage(), e);
         }
