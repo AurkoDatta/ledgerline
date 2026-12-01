@@ -46,6 +46,8 @@ services:
   api:
     build: .
     image: ledgerline:local
+    # The api exits if it cannot reach the database at startup; retry instead of staying down.
+    restart: on-failure
     environment:
       <<: *db-passwords
       LEDGERLINE_ROLE: api
