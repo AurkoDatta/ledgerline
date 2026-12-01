@@ -3,8 +3,11 @@ package ledgerline.checker;
 import java.util.List;
 import tools.jackson.databind.json.JsonMapper;
 
-/** All results of one check run. */
-public record CheckReport(List<CheckResult> results) {
+/**
+ * All results of one check run. {@code historyTruncated} is true when the history was cut off, for
+ * example by a killed run, so the checks saw only part of what happened.
+ */
+public record CheckReport(List<CheckResult> results, boolean historyTruncated) {
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
@@ -12,9 +15,9 @@ public record CheckReport(List<CheckResult> results) {
         results = List.copyOf(results);
     }
 
-    /** True only when every result is PASS. A skipped invariant is not a pass. */
+    /** True only when every result is PASS and the history is whole. A skipped invariant is not a pass. */
     public boolean passed() {
-        return results.stream().allMatch(r -> r.status() == Status.PASS);
+        return !historyTruncated && results.stream().allMatch(r -> r.status() == Status.PASS);
     }
 
     public CheckResult result(String invariantId) {

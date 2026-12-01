@@ -83,4 +83,15 @@ class CheckerRunTest extends CheckerTestBase {
         assertThatThrownBy(() -> Checker.run(context(null), List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void aTruncatedHistoryNeverPassesEvenWhenEveryInvariantDoes() {
+        ledgerline.history.History whole = cleanHistory().build();
+        ledgerline.history.History cut = new ledgerline.history.History(whole.events(), true);
+        CheckReport report = Checker.run(context(cut), Invariants.STAGE1);
+        assertThat(report.results()).allMatch(r -> r.status() == Status.PASS);
+        assertThat(report.historyTruncated()).isTrue();
+        assertThat(report.passed()).isFalse();
+        assertThat(Checker.run(context(whole), Invariants.STAGE1).historyTruncated()).isFalse();
+    }
 }

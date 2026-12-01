@@ -24,6 +24,6 @@ public final class Checker {
                 throw new IllegalStateException("invariant " + invariant.id() + " could not run: " + e.getMessage(), e);
             }
         }
-        return new CheckReport(results);
+        return new CheckReport(results, ctx.history() != null && ctx.history().truncated());
     }
 }
