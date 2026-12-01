@@ -24,6 +24,8 @@ spring:
 
 ledgerline:
   api-key: ${LEDGERLINE_API_KEY:}
+  kafka:
+    bootstrap: ${LEDGERLINE_KAFKA_BOOTSTRAP:kafka:9092}
 
 management:
   endpoints:

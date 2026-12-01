@@ -7,6 +7,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Map;
 
+import org.flywaydb.core.Flyway;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
@@ -65,6 +66,20 @@ public final class LedgerlinePostgres {
                 "spring.datasource.password=" + password("ledgerline_app"),
                 "spring.flyway.password=" + password("ledgerline_owner"),
                 "ledgerline.api-key=" + API_KEY};
+    }
+
+    /**
+     * Applies every migration as the owner, the way the api role does at startup. For tests that run
+     * another role first, since only the api role migrates. Safe to call again.
+     */
+    public static void migrate() {
+        Flyway.configure()
+                .dataSource(jdbcUrl(), "ledgerline_owner", password("ledgerline_owner"))
+                .defaultSchema("flyway")
+                .schemas("flyway")
+                .locations("classpath:db/migration")
+                .load()
+                .migrate();
     }
 
     public static String jdbcUrl() {

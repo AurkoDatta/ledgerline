@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    username: ledgerline_relay
+    password: ${LEDGERLINE_RELAY_PASSWORD}
+    hikari:
+      # One connection for the relay loop, one for the unpublished gauge at scrape time.
+      maximum-pool-size: 2
+  flyway:
+    # Only the api role migrates.
+    enabled: false
