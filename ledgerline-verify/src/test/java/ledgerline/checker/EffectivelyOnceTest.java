@@ -165,6 +165,33 @@ class EffectivelyOnceTest extends CheckerTestBase {
     }
 
     @Test
+    void failsOnAnEffectRowForAnEventThatIsInNoOutboxRow() {
+        // an effect for an unknown event whose totals were never bumped: only this sub-check can see it
+        ScratchLedger.corrupt("INSERT INTO downstream.account_activity "
+                + "(event_id, transfer_id, account_id, signed_amount, posted_at) "
+                + "VALUES ('" + UUID.randomUUID() + "', '" + UUID.randomUUID() + "', 'A', 7, now())");
+
+        CheckResult result = failing("I6.orphan-effect");
+
+        assertThat(result.hasViolation("I6.totals-mismatch")).isFalse();
+        assertThat(result.examples()).anyMatch(v -> v.subCheck().equals("I6.orphan-effect")
+                && v.subject().equals(newestActivityId()));
+    }
+
+    @Test
+    void everyOrphanEffectRowIsCounted() {
+        for (int i = 0; i < 3; i++) {
+            ScratchLedger.corrupt("INSERT INTO downstream.account_activity "
+                    + "(event_id, transfer_id, account_id, signed_amount, posted_at) "
+                    + "VALUES ('" + UUID.randomUUID() + "', '" + UUID.randomUUID() + "', 'B', 1, now())");
+        }
+
+        CheckResult result = failing("I6.orphan-effect");
+
+        assertThat(result.stats()).containsEntry("violations.I6.orphan-effect", 3L);
+    }
+
+    @Test
     void failsWhenTheEffectsAreNotTheDebitAndCredit() {
         ScratchLedger.corrupt("UPDATE downstream.account_activity SET signed_amount = -signed_amount "
                 + "WHERE transfer_id = '" + transfer1 + "'");
@@ -252,5 +279,15 @@ class EffectivelyOnceTest extends CheckerTestBase {
         transfer1 = ScratchLedger.post("t-1", "A", "B", 300);
         transfer2 = ScratchLedger.post("t-2", "B", "A", 100);
         DeliveryFixture.deliverAll();
+    }
+
+    private static String newestActivityId() {
+        try (var c = ScratchLedger.checkerDataSource().getConnection();
+                var rs = c.createStatement().executeQuery("SELECT max(id) FROM downstream.account_activity")) {
+            rs.next();
+            return rs.getString(1);
+        } catch (java.sql.SQLException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

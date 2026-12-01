@@ -55,12 +55,16 @@ class ReconRepository {
                 .list();
     }
 
-    /** Stores the run and its breaks. Call inside one transaction. */
+    /**
+     * Stores the run and its breaks. Call inside one transaction. {@code finished_at} is the clock at the insert,
+     * not the column default {@code now()}, which is the transaction start and would predate the matching.
+     */
     ReconRun save(LocalDate valueDate, byte[] fileSha256, Instant startedAt, ReconReport report) {
         UUID runId = jdbc.sql("""
                         INSERT INTO ledger.recon_run (value_date, file_sha256, row_count, matched_count,
-                                                      break_count, drift_amount, started_at)
-                        VALUES (:date, :sha, :rows, :matched, :breaks, :drift, :started) RETURNING id""")
+                                                      break_count, drift_amount, started_at, finished_at)
+                        VALUES (:date, :sha, :rows, :matched, :breaks, :drift, :started, clock_timestamp())
+                        RETURNING id""")
                 .param("date", valueDate)
                 .param("sha", fileSha256)
                 .param("rows", report.rowCount())

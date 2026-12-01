@@ -96,6 +96,13 @@ final class I6EffectivelyOnce implements Invariant {
     }
 
     private static void checkEffects(Ledger ledger, Downstream downstream, Findings findings) {
+        Set<UUID> events = new HashSet<>();
+        ledger.outbox().forEach(event -> events.add(event.eventId()));
+        downstream.activityIds().forEach((eventId, ids) -> {
+            if (!events.contains(eventId)) {
+                ids.forEach(id -> findings.add("I6.orphan-effect", Long.toString(id)));
+            }
+        });
         for (OutboxEvent event : ledger.outbox()) {
             String subject = event.eventId().toString();
             List<Activity> rows = downstream.activity().getOrDefault(event.eventId(), List.of());

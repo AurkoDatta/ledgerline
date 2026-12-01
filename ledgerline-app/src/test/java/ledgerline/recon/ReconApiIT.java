@@ -450,4 +450,21 @@ class ReconApiIT extends PostgresIntegrationTest {
         }
         return p.id();
     }
+
+    @Test
+    @Order(17)
+    void aRunFinishesAfterItStartedByAtLeastTheTimeMatchingTook() {
+        ReconReport report = new ReconReport(0, 0, List.of(), 0);
+
+        ReconRun saved = tx.execute(status -> {
+            // matching happens inside the transaction, so now() would still be the transaction start
+            Instant started = Instant.now();
+            jdbc.sql("SELECT pg_sleep(1.2)").query().listOfRows();
+            return repository.save(day, new byte[32], started, report);
+        });
+
+        Double seconds = jdbc.sql("SELECT extract(epoch FROM finished_at - started_at)::float8 "
+                + "FROM ledger.recon_run WHERE id = :id").param("id", saved.runId()).query(Double.class).single();
+        assertThat(seconds).isGreaterThanOrEqualTo(1.0);
+    }
 }

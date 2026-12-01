@@ -57,7 +57,8 @@ final class I6Data {
 
     /** Downstream side. */
     record Downstream(Set<UUID> inboxForConsumer, Set<UUID> inboxAll, long inboxRows,
-                      Map<UUID, List<Activity>> activity, long activityRows, Map<String, Totals> totals,
+                      Map<UUID, List<Activity>> activity, Map<UUID, List<Long>> activityIds, long activityRows,
+                      Map<String, Totals> totals,
                       List<Long> deadLetters) {
 
         static Downstream read(Connection c) throws SQLException {
@@ -73,18 +74,21 @@ final class I6Data {
                 }
             });
             Map<UUID, List<Activity>> activity = new HashMap<>();
+            Map<UUID, List<Long>> activityIds = new HashMap<>();
             long[] activityRows = {0};
-            query(c, "SELECT event_id, account_id, signed_amount FROM downstream.account_activity", rs -> {
+            query(c, "SELECT event_id, account_id, signed_amount, id FROM downstream.account_activity", rs -> {
                 activityRows[0]++;
-                activity.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>())
+                UUID event = rs.getObject(1, UUID.class);
+                activity.computeIfAbsent(event, k -> new ArrayList<>())
                         .add(new Activity(rs.getString(2), rs.getLong(3)));
+                activityIds.computeIfAbsent(event, k -> new ArrayList<>()).add(rs.getLong(4));
             });
             Map<String, Totals> totals = new HashMap<>();
             query(c, "SELECT account_id, net, event_count FROM downstream.account_totals",
                     rs -> totals.put(rs.getString(1), new Totals(rs.getLong(2), rs.getLong(3))));
             List<Long> dead = new ArrayList<>();
             query(c, "SELECT id FROM downstream.dead_letter ORDER BY id", rs -> dead.add(rs.getLong(1)));
-            return new Downstream(forConsumer, all, rows[0], activity, activityRows[0], totals, dead);
+            return new Downstream(forConsumer, all, rows[0], activity, activityIds, activityRows[0], totals, dead);
         }
     }
 
