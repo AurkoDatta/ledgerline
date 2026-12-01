@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
@@ -20,16 +21,21 @@ public final class SettlementGenerator {
 
     private static final String EXTRA_ROW_CURRENCY = "USD";
     private static final int MAX_AMOUNT_SHIFT = 100;
+    private static final long MAX_AMOUNT = 1_000_000_000_000_000L;
 
     private SettlementGenerator() {}
 
     /**
      * @param plants the discrepancy types to plant, each at most once; empty gives a clean file
-     * @throws IllegalArgumentException if a movement is not on {@code valueDate} (UTC) or the source has too
-     *     few movements to give each planted type its own
+     * @throws IllegalArgumentException if a movement is not on {@code valueDate} (UTC), two movements share a
+     *     transfer id, or the source has too few movements to give each planted type its own
      */
     public static SettlementResult generate(NostroSource source, LocalDate valueDate, long seed, Set<BreakType> plants) {
-        List<NostroMovement> movements = sortedMovements(source.movementsOn(valueDate), valueDate);
+        Objects.requireNonNull(source, "source");
+        Objects.requireNonNull(valueDate, "valueDate");
+        Objects.requireNonNull(plants, "plants");
+        List<NostroMovement> movements = sortedMovements(
+                Objects.requireNonNull(source.movementsOn(valueDate), "source returned null"), valueDate);
         Set<BreakType> wanted = EnumSet.noneOf(BreakType.class);
         wanted.addAll(plants);
         int needed = (int) wanted.stream().filter(t -> t != BreakType.MISSING_IN_LEDGER).count();
@@ -76,7 +82,11 @@ public final class SettlementGenerator {
 
     private static List<NostroMovement> sortedMovements(List<NostroMovement> source, LocalDate valueDate) {
         List<NostroMovement> sorted = new ArrayList<>(source);
+        Set<UUID> seen = new HashSet<>();
         for (NostroMovement m : sorted) {
+            if (!seen.add(m.transferId())) {
+                throw new IllegalArgumentException("duplicate transfer id " + m.transferId());
+            }
             LocalDate date = utcDate(m);
             if (!date.equals(valueDate)) {
                 throw new IllegalArgumentException(
@@ -111,7 +121,9 @@ public final class SettlementGenerator {
                 return new PlantedBreak(type, m.transferId(), null, m.amount(), null, ledgerDate, null);
             }
             case AMOUNT_MISMATCH -> {
-                long wrong = m.amount() + 1 + random.nextInt(MAX_AMOUNT_SHIFT);
+                long shift = 1 + random.nextInt(MAX_AMOUNT_SHIFT);
+                // stay inside the 1..10^15 amount range the file contract allows
+                long wrong = m.amount() + shift <= MAX_AMOUNT ? m.amount() + shift : m.amount() - shift;
                 rows[index] = new SettlementRow(row.bankRef(), row.valueDate(), row.direction(), wrong,
                         row.currency(), row.transferRef());
                 return new PlantedBreak(type, m.transferId(), row.bankRef(), m.amount(), wrong, ledgerDate,

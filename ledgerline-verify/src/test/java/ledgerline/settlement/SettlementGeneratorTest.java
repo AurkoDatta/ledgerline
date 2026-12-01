@@ -208,4 +208,45 @@ class SettlementGeneratorTest {
         assertThat(onlyExtra.planted()).hasSize(1);
         assertThat(dataRows(onlyExtra)).hasSize(1);
     }
+
+    @Test
+    void equalTimestampsOrderByTransferIdInAnyInputOrder() {
+        Instant same = Instant.parse("2026-12-01T12:00:00Z");
+        List<NostroMovement> list = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            list.add(new NostroMovement(new UUID(1L, 50L - i), same, Direction.C, 10L + i, "USD"));
+        }
+        List<NostroMovement> reversed = new ArrayList<>(list);
+        java.util.Collections.reverse(reversed);
+        assertThat(SettlementGenerator.generate(source(list), DAY, 8L, ALL).csv())
+                .isEqualTo(SettlementGenerator.generate(source(reversed), DAY, 8L, ALL).csv());
+    }
+
+    @Test
+    void amountMismatchStaysWithinTheAmountRange() {
+        long max = 1_000_000_000_000_000L;
+        for (long seed = 0; seed < 50; seed++) {
+            List<NostroMovement> list = List.of(
+                    new NostroMovement(new UUID(1L, 1L), Instant.parse("2026-12-01T01:00:00Z"), Direction.C, max, "USD"));
+            PlantedBreak planted = SettlementGenerator.generate(source(list), DAY, seed,
+                    Set.of(BreakType.AMOUNT_MISMATCH)).planted().get(0);
+            assertThat(planted.bankAmount()).isBetween(1L, max).isNotEqualTo(max);
+        }
+    }
+
+    @Test
+    void rejectsDuplicateTransferIds() {
+        NostroMovement m = movements(1).get(0);
+        assertThatThrownBy(() -> SettlementGenerator.generate(source(List.of(m, m)), DAY, 1L, Set.of()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("duplicate");
+    }
+
+    @Test
+    void rejectsNullArguments() {
+        assertThatThrownBy(() -> SettlementGenerator.generate(source(List.of()), null, 1L, Set.of()))
+                .isInstanceOf(NullPointerException.class).hasMessageContaining("valueDate");
+        assertThatThrownBy(() -> SettlementGenerator.generate(source(List.of()), DAY, 1L, null))
+                .isInstanceOf(NullPointerException.class).hasMessageContaining("plants");
+    }
 }
