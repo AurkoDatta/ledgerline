@@ -20,11 +20,10 @@ import ledgerline.support.PostgresIntegrationTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 class LedgerSchemaIT extends PostgresIntegrationTest {
 
-    private static final String APPEND_ONLY = "is append-only";
     private static final String UNBALANCED = "is not balanced";
 
     @Test
@@ -41,14 +40,14 @@ class LedgerSchemaIT extends PostgresIntegrationTest {
     class AppendOnly {
 
         @ParameterizedTest
-        @ValueSource(strings = {
-                "UPDATE ledger.transfer SET amount = amount WHERE id = '%s'",
-                "UPDATE ledger.entry SET amount = amount WHERE transfer_id = '%s'",
-                "UPDATE ledger.idempotency_key SET response_status = response_status WHERE transfer_id = '%s'",
-                "DELETE FROM ledger.entry WHERE transfer_id = '%s'",
-                "DELETE FROM ledger.idempotency_key WHERE transfer_id = '%s'",
-                "DELETE FROM ledger.transfer WHERE id = '%s'"})
-        void rejectsRowChangesEvenFromTheOwner(String sql) throws SQLException {
+        @CsvSource(delimiter = '|', value = {
+                "transfer        | UPDATE ledger.transfer SET amount = amount WHERE id = '%s'",
+                "entry           | UPDATE ledger.entry SET amount = amount WHERE transfer_id = '%s'",
+                "idempotency_key | UPDATE ledger.idempotency_key SET response_status = response_status WHERE transfer_id = '%s'",
+                "entry           | DELETE FROM ledger.entry WHERE transfer_id = '%s'",
+                "idempotency_key | DELETE FROM ledger.idempotency_key WHERE transfer_id = '%s'",
+                "transfer        | DELETE FROM ledger.transfer WHERE id = '%s'"})
+        void rejectsRowChangesEvenFromTheOwner(String table, String sql) throws SQLException {
             UUID transferId;
             try (Connection app = LedgerlinePostgres.connect("ledgerline_app")) {
                 transferId = postBalancedTransfer(app, 100);
@@ -57,16 +56,16 @@ class LedgerSchemaIT extends PostgresIntegrationTest {
                  Statement st = owner.createStatement()) {
                 assertThatThrownBy(() -> st.executeUpdate(sql.formatted(transferId)))
                         .isInstanceOf(SQLException.class)
-                        .hasMessageContaining(APPEND_ONLY);
+                        .hasMessageContaining(appendOnly(table));
             }
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {
-                "TRUNCATE ledger.entry",
-                "TRUNCATE ledger.idempotency_key",
-                "TRUNCATE ledger.transfer CASCADE"})
-        void rejectsTruncateEvenFromTheOwner(String sql) throws SQLException {
+        @CsvSource(delimiter = '|', value = {
+                "entry           | TRUNCATE ledger.entry",
+                "idempotency_key | TRUNCATE ledger.idempotency_key",
+                "transfer        | TRUNCATE ledger.transfer CASCADE"})
+        void rejectsTruncateEvenFromTheOwner(String table, String sql) throws SQLException {
             try (Connection app = LedgerlinePostgres.connect("ledgerline_app")) {
                 postBalancedTransfer(app, 100);
             }
@@ -74,7 +73,7 @@ class LedgerSchemaIT extends PostgresIntegrationTest {
                  Statement st = owner.createStatement()) {
                 assertThatThrownBy(() -> st.execute(sql))
                         .isInstanceOf(SQLException.class)
-                        .hasMessageContaining(APPEND_ONLY);
+                        .hasMessageContaining(appendOnly(table));
             }
         }
     }
@@ -233,6 +232,10 @@ class LedgerSchemaIT extends PostgresIntegrationTest {
             insertIdempotencyKey(c, key, id);
             return new PendingTransfer(id, debit, credit, amount);
         }
+    }
+
+    private static String appendOnly(String table) {
+        return "ledger." + table + " is append-only";
     }
 
     private static long count(Connection c, String sql) throws SQLException {
