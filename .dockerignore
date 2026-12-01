@@ -1,7 +1,6 @@
-.git/
-.idea/
-.vscode/
+# Dot-files and dot-directories stay out of the build; the Maven wrapper needs .mvn.
+.*
+!.mvn
 results/
 **/target/
 *.iml
-.DS_Store
