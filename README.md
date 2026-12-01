@@ -4,6 +4,8 @@ A double-entry ledger in Java 21 and Postgres with an idempotent transfer API an
 
 This is Stage 1: one Postgres node, one API process, no message broker. Fault injection, the outbox relay and the published results come in later stages; see [Status](#status).
 
+License: MIT, see [LICENSE](LICENSE).
+
 ## Quickstart
 
 You need Docker (Docker Desktop on a Mac) and a free port 8080. No JDK is needed to run it. From a clone of this repository:
