@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 FROM eclipse-temurin:21.0.13.1_2-jdk-noble AS build
 WORKDIR /src
 COPY . .

@@ -18,8 +18,8 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * HTTP client for the ledger API that records every attempt in a history and follows DESIGN.md
- * 3.4: an attempt that ends indefinitely, or with a 503 that was not applied, is retried with the
+ * HTTP client for the ledger API that records every attempt in a history and follows the client
+ * retry rules: an attempt that ends indefinitely, or with a 503 that was not applied, is retried with the
  * same key and body. Each attempt is its own invoke and completion. A caller uses one process id
  * per concurrent operation.
  */

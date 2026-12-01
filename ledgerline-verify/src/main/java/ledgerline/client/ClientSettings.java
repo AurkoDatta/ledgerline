@@ -3,7 +3,7 @@ package ledgerline.client;
 import java.time.Duration;
 
 /**
- * Client timing from DESIGN.md 3.4 and section 7: a 10 s request timeout, and an indefinite
+ * Client timing: a 10 s request timeout, and an indefinite
  * request is retried up to 5 attempts within 30 s.
  */
 public record ClientSettings(

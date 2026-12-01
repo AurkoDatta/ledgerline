@@ -48,7 +48,7 @@ public abstract class AcceptanceTest {
                 URI.create("http://localhost:" + port), API_KEY, history, System.nanoTime(), clientSettings());
     }
 
-    /** The default settings of DESIGN.md 3.4, so the tests follow the same retry rules as the harness. */
+    /** The default client settings, so the tests follow the same retry rules as the harness. */
     protected ClientSettings clientSettings() {
         return ClientSettings.DEFAULT;
     }

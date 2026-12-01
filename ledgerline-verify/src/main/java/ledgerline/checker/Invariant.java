@@ -1,6 +1,6 @@
 package ledgerline.checker;
 
-/** One invariant from DESIGN.md 5.3. */
+/** One ledger invariant the checker verifies against the database and the history. */
 public interface Invariant {
 
     /** Stable id such as {@code I1-conservation}. */

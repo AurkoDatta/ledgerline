@@ -10,7 +10,7 @@ import ledgerline.history.History;
 import tools.jackson.databind.JsonNode;
 
 /**
- * What the history says about each idempotency key (DESIGN.md 5.1). A key is settled when some
+ * What the history says about each idempotency key. A key is settled when some
  * attempt got {@code ok} or a 422; every other key is resolved from the database.
  */
 final class HistoryKeys {

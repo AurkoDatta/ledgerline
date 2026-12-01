@@ -6,7 +6,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-/** The classified result of one HTTP attempt (DESIGN.md 5.1). */
+/** The classified result of one HTTP attempt, as recorded in the history. */
 record Attempt(EventType type, Integer http, String code, JsonNode body, boolean replayed, Duration retryAfter) {
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();

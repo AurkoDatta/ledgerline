@@ -22,7 +22,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** One test per row of the status table in the transfer API contract (DESIGN.md 3.3), plus the reads. */
+/** One test per status code the transfer API can return, plus the reads. */
 class TransferApiIT extends PostgresIntegrationTest {
 
     @LocalServerPort
