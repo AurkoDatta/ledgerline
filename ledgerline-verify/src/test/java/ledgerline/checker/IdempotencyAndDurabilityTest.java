@@ -103,10 +103,39 @@ class IdempotencyAndDurabilityTest extends CheckerTestBase {
     }
 
     @Test
-    void i4FailsWhenAnAcknowledgedTransferWasStoredBetweenOtherAccounts() {
+    void i4FailsWhenTheDebitAccountDiffers() {
+        assertContentMismatch(HistoryBuilder.history().ok("transfer", "t-1", "F", "B", 300, transfer1));
+    }
+
+    @Test
+    void i4FailsWhenTheCreditAccountDiffers() {
+        assertContentMismatch(HistoryBuilder.history().ok("transfer", "t-1", "A", "F", 300, transfer1));
+    }
+
+    @Test
+    void i4FailsWhenTheCurrencyDiffers() {
+        assertContentMismatch(HistoryBuilder.history().ok("transfer", "t-1", "A", "B", 300, "EUR", null, transfer1));
+    }
+
+    @Test
+    void i4FailsWhenTheReferenceDiffers() {
+        assertContentMismatch(HistoryBuilder.history().ok("transfer", "t-1", "A", "B", 300, "USD", "inv-9", transfer1));
+    }
+
+    @Test
+    void i4PassesWhenEveryComparedFieldMatches() {
+        UUID withReference = ScratchLedger.post("t-ref", "A", "B", 7);
+        ScratchLedger.run("ALTER TABLE ledger.transfer DISABLE TRIGGER USER");
+        ScratchLedger.run("UPDATE ledger.transfer SET reference = 'inv-1' WHERE id = '" + withReference + "'");
         CheckResult result = check("I4-durability", HistoryBuilder.history()
-                .ok("transfer", "t-1", "B", "A", 300, transfer1).build());
-        assertThat(result.hasViolation("I4.content-mismatch")).isTrue();
+                .ok("transfer", "t-ref", "A", "B", 7, "USD", "inv-1", withReference).build());
+        assertThat(result.status()).isEqualTo(Status.PASS);
+    }
+
+    private void assertContentMismatch(HistoryBuilder history) {
+        CheckResult result = check("I4-durability", history.build());
+        assertThat(result.status()).isEqualTo(Status.FAIL);
+        assertThat(result.examples()).extracting(Violation::subCheck).containsOnly("I4.content-mismatch");
     }
 
     @Test

@@ -26,7 +26,7 @@ public final class HistoryWriter implements HistorySink, AutoCloseable {
 
     public static HistoryWriter open(Path file) throws IOException {
         OutputStream raw = Files.newOutputStream(file);
-        OutputStream stream = file.getFileName().toString().endsWith(".gz") ? new GZIPOutputStream(raw) : raw;
+        OutputStream stream = file.getFileName().toString().endsWith(".gz") ? new GZIPOutputStream(raw, true) : raw;
         return new HistoryWriter(new BufferedWriter(new OutputStreamWriter(stream, StandardCharsets.UTF_8)));
     }
 

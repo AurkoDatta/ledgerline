@@ -8,6 +8,7 @@ import ledgerline.history.History;
 import ledgerline.history.HistoryEvent;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /** Builds histories for tests: one process per operation, so every attempt pairs with its own invoke. */
 public final class HistoryBuilder {
@@ -22,14 +23,28 @@ public final class HistoryBuilder {
         return new HistoryBuilder();
     }
 
-    private JsonNode request(String debit, String credit, long amount) {
+    private ObjectNode request(String debit, String credit, long amount) {
         return MAPPER.createObjectNode().put("debit", debit).put("credit", credit)
                 .put("amount", amount).put("currency", "USD");
     }
 
     /** An attempt that got 201. */
     public HistoryBuilder ok(String f, String key, String debit, String credit, long amount, UUID transferId) {
-        events.add(HistoryEvent.invoke(t++, ++process, f, key, request(debit, credit, amount)));
+        return ok(f, key, request(debit, credit, amount), transferId);
+    }
+
+    /** An attempt that got 201 for a request with the given currency and reference. */
+    public HistoryBuilder ok(String f, String key, String debit, String credit, long amount, String currency,
+            String reference, UUID transferId) {
+        ObjectNode request = request(debit, credit, amount).put("currency", currency);
+        if (reference != null) {
+            request.put("reference", reference);
+        }
+        return ok(f, key, request, transferId);
+    }
+
+    private HistoryBuilder ok(String f, String key, JsonNode request, UUID transferId) {
+        events.add(HistoryEvent.invoke(t++, ++process, f, key, request));
         events.add(HistoryEvent.complete(t++, process, EventType.OK, f, key,
                 MAPPER.createObjectNode().put("transferId", transferId.toString()).put("replayed", false), null, 201));
         return this;

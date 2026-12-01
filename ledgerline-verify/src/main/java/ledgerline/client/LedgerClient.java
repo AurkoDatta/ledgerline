@@ -25,7 +25,7 @@ import tools.jackson.databind.node.ObjectNode;
  */
 public final class LedgerClient {
 
-    private static final Duration MIN_TIMEOUT = Duration.ofMillis(1);
+    private static final Duration MIN_ATTEMPT_TIME = Duration.ofSeconds(1);
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private final URI base;
@@ -88,9 +88,11 @@ public final class LedgerClient {
         Attempt last = null;
         for (int attempt = 1; attempt <= settings.maxAttempts(); attempt++) {
             Duration remaining = settings.retryWindow().minus(Duration.ofNanos(System.nanoTime() - started));
-            Duration timeout = remaining.compareTo(settings.requestTimeout()) < 0
-                    ? remaining.compareTo(MIN_TIMEOUT) < 0 ? MIN_TIMEOUT : remaining
-                    : settings.requestTimeout();
+            if (attempt > 1 && remaining.compareTo(minAttemptTime()) < 0) {
+                // Too little time for a real answer: a short timeout would only record a false indefinite.
+                return result(sawIndefinite ? Outcome.INDEFINITE : Outcome.FAILED, attempt - 1, last);
+            }
+            Duration timeout = remaining.compareTo(settings.requestTimeout()) < 0 ? remaining : settings.requestTimeout();
             history.append(HistoryEvent.invoke(now(), process, f, key, invokeValue));
             last = send(HttpRequest.newBuilder(request.build(), (name, value) -> true).timeout(timeout).build());
             history.append(HistoryEvent.complete(
@@ -113,6 +115,10 @@ public final class LedgerClient {
             }
         }
         throw new IllegalStateException("unreachable: maxAttempts is at least 1");
+    }
+
+    private Duration minAttemptTime() {
+        return settings.requestTimeout().compareTo(MIN_ATTEMPT_TIME) < 0 ? settings.requestTimeout() : MIN_ATTEMPT_TIME;
     }
 
     private static boolean retriableFailure(Attempt attempt) {

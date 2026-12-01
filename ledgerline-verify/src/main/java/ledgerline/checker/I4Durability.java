@@ -53,7 +53,7 @@ final class I4Durability implements Invariant {
     }
 
     /** A transfer as stored. */
-    private record Stored(String key, String debit, String credit, long amount, String currency) {
+    private record Stored(String key, String debit, String credit, long amount, String currency, String reference) {
 
         /** True when the stored transfer is what the acknowledged request asked for. */
         boolean matches(HistoryKeys.KeyInfo info) {
@@ -63,7 +63,8 @@ final class I4Durability implements Invariant {
                     && debit.equals(text(request, "debit"))
                     && credit.equals(text(request, "credit"))
                     && amount == info.amount()
-                    && currency.equals(text(request, "currency"));
+                    && currency.equals(text(request, "currency"))
+                    && java.util.Objects.equals(reference, text(request, "reference"));
         }
 
         private static String text(JsonNode node, String field) {
@@ -75,13 +76,13 @@ final class I4Durability implements Invariant {
         Array ids = c.createArrayOf("text", batch.toArray());
         Map<String, Stored> found = new HashMap<>();
         try (PreparedStatement ps = c.prepareStatement(
-                "SELECT id::text, idempotency_key, debit_account_id, credit_account_id, amount, currency "
+                "SELECT id::text, idempotency_key, debit_account_id, credit_account_id, amount, currency, reference "
                         + "FROM ledger.transfer WHERE id = ANY (?::uuid[])")) {
             ps.setArray(1, ids);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     found.put(rs.getString(1), new Stored(rs.getString(2), rs.getString(3), rs.getString(4),
-                            rs.getLong(5), rs.getString(6).trim()));
+                            rs.getLong(5), rs.getString(6).trim(), rs.getString(7)));
                 }
             }
         } finally {

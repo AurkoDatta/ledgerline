@@ -10,10 +10,21 @@ public final class History {
 
     private final List<HistoryEvent> events;
     private final List<Attempt> attempts;
+    private final boolean truncated;
 
     public History(List<HistoryEvent> events) {
+        this(events, false);
+    }
+
+    /** {@code truncated} marks a history read from a file whose tail was lost, for example in a killed run. */
+    public History(List<HistoryEvent> events, boolean truncated) {
         this.events = List.copyOf(events);
         this.attempts = pair(this.events);
+        this.truncated = truncated;
+    }
+
+    public boolean truncated() {
+        return truncated;
     }
 
     public List<HistoryEvent> events() {

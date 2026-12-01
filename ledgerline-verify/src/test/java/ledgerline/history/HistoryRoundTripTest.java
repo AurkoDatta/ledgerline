@@ -130,7 +130,41 @@ class HistoryRoundTripTest {
         }
         byte[] bytes = Files.readAllBytes(file);
         Files.write(file, java.util.Arrays.copyOf(bytes, bytes.length - 40));
-        int read = HistoryReader.read(file).events().size();
-        assertThat(read).isPositive().isLessThan(2000);
+        History read = HistoryReader.read(file);
+        assertThat(read.events().size()).isPositive().isLessThan(2000);
+        assertThat(read.truncated()).isTrue();
+    }
+
+    @Test
+    void flushMakesGzipEventsReadableWithoutClosing() throws IOException {
+        Path file = dir.resolve("live.jsonl.gz");
+        Path copy = dir.resolve("copy.jsonl.gz");
+        try (HistoryWriter w = HistoryWriter.open(file)) {
+            for (int i = 0; i < 50; i++) {
+                w.append(invoke(i, i, "key-" + i));
+            }
+            w.flush();
+            Files.copy(file, copy);
+        }
+        assertThat(HistoryReader.read(copy).events()).hasSize(50);
+    }
+
+    @Test
+    void aCompleteFileIsNotTruncated() throws IOException {
+        Path file = dir.resolve("whole.jsonl.gz");
+        try (HistoryWriter w = HistoryWriter.open(file)) {
+            w.append(invoke(1, 1, "k"));
+        }
+        assertThat(HistoryReader.read(file).truncated()).isFalse();
+    }
+
+    @Test
+    void aBadLineInTheMiddleStillFailsAfterTruncationHandling() throws IOException {
+        Path file = dir.resolve("bad-middle.jsonl.gz");
+        try (var out = new java.util.zip.GZIPOutputStream(Files.newOutputStream(file))) {
+            out.write(("{\"t\":1,\"process\":1,\"type\":\"bogus\",\"f\":\"x\",\"key\":\"k\"}\n"
+                    + "{\"t\":2,\"process\":1,\"type\":\"invoke\",\"f\":\"x\",\"key\":\"k\"}\n").getBytes());
+        }
+        assertThatThrownBy(() -> HistoryReader.read(file)).isInstanceOf(IllegalArgumentException.class);
     }
 }
