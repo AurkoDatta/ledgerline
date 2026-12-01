@@ -50,7 +50,8 @@ services:
       LEDGERLINE_DB_HOST: postgres
       LEDGERLINE_API_KEY: ${LEDGERLINE_API_KEY:-dev-only-api-key}
     ports:
-      - "8080:8080"
+      # Local only: the API key below is a development default.
+      - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
