@@ -1,5 +1,6 @@
 package ledgerline.transfer;
 
+import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -9,56 +10,95 @@ import ledgerline.account.AccountRepository;
 import ledgerline.account.AccountRepository.BalancePosition;
 import ledgerline.idempotency.IdempotencyKeys;
 import ledgerline.idempotency.IdempotencyKeys.StoredKey;
+import ledgerline.mutation.MutationSwitches;
+import ledgerline.transfer.PostingFailure.Kind;
 import ledgerline.transfer.TransferRepository.Direction;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
 
 /**
  * Posts one transfer in one READ COMMITTED transaction. Lock order is always the idempotency key,
  * then both accounts in id order. Every decision is made before the first write, so a rejection is
  * stored and committed like a success and needs no rollback.
+ *
+ * <p>The transaction is driven by hand so that a failure before COMMIT ({@link Kind#NOT_APPLIED})
+ * is never confused with a failure during or after it ({@link Kind#UNKNOWN}).
  */
 @Service
 public class PostingService {
 
     static final int CREATED = 201;
+    private static final String LOCK_NOT_AVAILABLE = "55P03";
+    private static final TransactionDefinition READ_COMMITTED = readCommitted();
 
+    private final PlatformTransactionManager transactions;
     private final IdempotencyKeys keys;
     private final AccountRepository accounts;
     private final TransferRepository transfers;
     private final TransferBodies bodies;
+    private final MutationSwitches mutations;
 
-    public PostingService(IdempotencyKeys keys, AccountRepository accounts, TransferRepository transfers,
-                          TransferBodies bodies) {
+    public PostingService(PlatformTransactionManager transactions, IdempotencyKeys keys, AccountRepository accounts,
+                          TransferRepository transfers, TransferBodies bodies, MutationSwitches mutations) {
+        this.transactions = transactions;
         this.keys = keys;
         this.accounts = accounts;
         this.transfers = transfers;
         this.bodies = bodies;
+        this.mutations = mutations;
     }
 
     /**
      * @param key         the client's idempotency key
      * @param requestHash SHA-256 of the canonical request, 32 bytes
+     * @throws PostingFailure when there is no definite outcome to return
      */
-    @Transactional
     public PostingOutcome post(String key, byte[] requestHash, TransferRequest request) {
         if (request.debitAccountId().equals(request.creditAccountId())) {
             throw new IllegalArgumentException("Debit and credit account must differ");
         }
-        keys.lock(key);
+        TransactionStatus tx = begin();
+        PostingOutcome outcome;
+        try {
+            outcome = mutations.skipIdempotency()
+                    ? apply(key, request, null)
+                    : postUnderKey(key, requestHash, request);
+        } catch (PostingFailure failure) {
+            rollback(tx, failure);
+            throw failure;
+        } catch (RuntimeException e) {
+            PostingFailure failure = new PostingFailure(Kind.NOT_APPLIED, e);
+            rollback(tx, failure);
+            throw failure;
+        }
+        commit(tx);
+        return outcome;
+    }
+
+    private PostingOutcome postUnderKey(String key, byte[] requestHash, TransferRequest request) {
+        lockKey(key);
         Optional<StoredKey> stored = keys.find(key);
         if (stored.isPresent()) {
             return Arrays.equals(stored.get().requestHash(), requestHash)
                     ? new PostingOutcome.Replayed(stored.get().response())
                     : new PostingOutcome.KeyReused();
         }
+        return apply(key, request, requestHash);
+    }
 
+    /** Decides and writes. With a null hash (the skip-idempotency mutation) no key row is stored. */
+    private PostingOutcome apply(String key, TransferRequest request, byte[] requestHash) {
         List<Account> locked = accounts.lockInIdOrder(List.of(request.debitAccountId(), request.creditAccountId()));
         Optional<RejectionCode> rejection = decide(request, locked);
         if (rejection.isPresent()) {
             RejectionCode code = rejection.get();
-            StoredResponse response = keys.store(key, requestHash, TransferBodies.UNPROCESSABLE,
-                    bodies.rejected(code), null);
+            String body = bodies.rejected(code);
+            StoredResponse response = requestHash == null
+                    ? new StoredResponse(TransferBodies.UNPROCESSABLE, body)
+                    : keys.store(key, requestHash, TransferBodies.UNPROCESSABLE, body, null);
             return new PostingOutcome.Rejected(code, response);
         }
 
@@ -69,8 +109,19 @@ public class PostingService {
             transfers.insertEntry(transfer.id(), account.id(), direction, request.amount(),
                     after.entrySeq(), after.balance());
         }
-        StoredResponse response = keys.store(key, requestHash, CREATED, bodies.posted(transfer), transfer.id());
+        String body = bodies.posted(transfer);
+        StoredResponse response = requestHash == null
+                ? new StoredResponse(CREATED, body)
+                : keys.store(key, requestHash, CREATED, body, transfer.id());
         return new PostingOutcome.Posted(transfer, response);
+    }
+
+    private void lockKey(String key) {
+        try {
+            keys.lock(key);
+        } catch (RuntimeException e) {
+            throw new PostingFailure(isLockTimeout(e) ? Kind.KEY_IN_FLIGHT : Kind.NOT_APPLIED, e);
+        }
     }
 
     private static Optional<RejectionCode> decide(TransferRequest request, List<Account> locked) {
@@ -89,5 +140,45 @@ public class PostingService {
             return Optional.of(RejectionCode.INSUFFICIENT_FUNDS);
         }
         return Optional.empty();
+    }
+
+    private TransactionStatus begin() {
+        try {
+            return transactions.getTransaction(READ_COMMITTED);
+        } catch (RuntimeException e) {
+            throw new PostingFailure(Kind.NOT_APPLIED, e);
+        }
+    }
+
+    private void commit(TransactionStatus tx) {
+        try {
+            transactions.commit(tx);
+        } catch (RuntimeException e) {
+            throw new PostingFailure(Kind.UNKNOWN, e);
+        }
+    }
+
+    /** COMMIT was never sent, so a failed rollback cannot change the outcome; keep it for diagnosis. */
+    private void rollback(TransactionStatus tx, PostingFailure failure) {
+        try {
+            transactions.rollback(tx);
+        } catch (RuntimeException e) {
+            failure.addSuppressed(e);
+        }
+    }
+
+    private static boolean isLockTimeout(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof SQLException sql && LOCK_NOT_AVAILABLE.equals(sql.getSQLState())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static TransactionDefinition readCommitted() {
+        DefaultTransactionDefinition definition = new DefaultTransactionDefinition();
+        definition.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        return definition;
     }
 }

@@ -18,5 +18,6 @@ public abstract class PostgresIntegrationTest {
         registry.add("spring.datasource.url", LedgerlinePostgres::jdbcUrl);
         registry.add("spring.datasource.password", () -> LedgerlinePostgres.password("ledgerline_app"));
         registry.add("spring.flyway.password", () -> LedgerlinePostgres.password("ledgerline_owner"));
+        registry.add("ledgerline.api-key", () -> LedgerlinePostgres.API_KEY);
     }
 }

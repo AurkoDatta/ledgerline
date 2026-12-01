@@ -17,6 +17,7 @@ public final class LedgerlinePostgres {
 
     public static final String IMAGE = "postgres:18.7";
     public static final String DATABASE = "ledgerline";
+    public static final String API_KEY = "test-api-key";
 
     private static final Path ROLES_SCRIPT = findRolesScript();
     private static final Map<String, String> PASSWORDS = Map.of(
@@ -55,6 +56,15 @@ public final class LedgerlinePostgres {
             }
         }
         throw new IllegalStateException("Cannot find " + relative + " above " + Path.of("").toAbsolutePath());
+    }
+
+    /** The properties a running api role needs against this container, as key=value pairs. */
+    public static String[] springProperties() {
+        return new String[] {
+                "spring.datasource.url=" + jdbcUrl(),
+                "spring.datasource.password=" + password("ledgerline_app"),
+                "spring.flyway.password=" + password("ledgerline_owner"),
+                "ledgerline.api-key=" + API_KEY};
     }
 
     public static String jdbcUrl() {

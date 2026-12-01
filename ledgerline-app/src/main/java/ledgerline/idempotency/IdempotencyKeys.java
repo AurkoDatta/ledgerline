@@ -54,6 +54,22 @@ public class IdempotencyKeys {
                 .single();
     }
 
+    /** The stored outcome for a key, for the informational lookup by key. */
+    public Optional<KeyOutcome> findOutcome(String key) {
+        return jdbc.sql("""
+                        SELECT response_status, transfer_id, response_body::text AS body
+                        FROM ledger.idempotency_key WHERE key = :key""")
+                .param("key", key)
+                .query((rs, n) -> new KeyOutcome(
+                        rs.getInt("response_status"),
+                        rs.getObject("transfer_id", UUID.class),
+                        rs.getString("body")))
+                .optional();
+    }
+
+    public record KeyOutcome(int status, UUID transferId, String body) {
+    }
+
     public record StoredKey(byte[] requestHash, StoredResponse response) {
     }
 }

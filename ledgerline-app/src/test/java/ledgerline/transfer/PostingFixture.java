@@ -1,11 +1,9 @@
 package ledgerline.transfer;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.UUID;
 
 import ledgerline.account.AccountService;
+import ledgerline.idempotency.RequestHash;
 
 /** Helpers shared by the posting tests. Every id is unique so tests can share one database. */
 final class PostingFixture {
@@ -21,15 +19,8 @@ final class PostingFixture {
         return "k-" + UUID.randomUUID();
     }
 
-    /** Stand-in for the canonical request hash, which the API layer computes. */
     static byte[] hash(TransferRequest r) {
-        String canonical = String.join("\n", r.debitAccountId(), r.creditAccountId(), Long.toString(r.amount()),
-                r.currency(), r.reference() == null ? "" : r.reference());
-        try {
-            return MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is not available", e);
-        }
+        return RequestHash.of(r);
     }
 
     static TransferRequest usd(String debit, String credit, long amount) {

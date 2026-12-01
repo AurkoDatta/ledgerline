@@ -32,6 +32,14 @@ class ApplicationHealthIT extends PostgresIntegrationTest {
         assertThat(response.body()).contains("hikaricp_connections");
     }
 
+    @Test
+    void infoListsNoMutationSwitchesInANormalRun() throws Exception {
+        HttpResponse<String> response = get("/actuator/info");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("\"mutations\":[]");
+    }
+
     private HttpResponse<String> get(String path) throws Exception {
         try (HttpClient client = HttpClient.newHttpClient()) {
             HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build();

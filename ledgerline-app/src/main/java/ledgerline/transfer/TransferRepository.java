@@ -1,6 +1,7 @@
 package ledgerline.transfer;
 
 import java.time.OffsetDateTime;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -32,6 +33,24 @@ public class TransferRepository {
                         r.amount(), r.currency(), r.reference(),
                         rs.getObject("posted_at", OffsetDateTime.class).toInstant()))
                 .single();
+    }
+
+    public Optional<Transfer> find(UUID id) {
+        return jdbc.sql("""
+                        SELECT id, idempotency_key, debit_account_id, credit_account_id, amount, currency, reference,
+                               posted_at
+                        FROM ledger.transfer WHERE id = :id""")
+                .param("id", id)
+                .query((rs, n) -> new Transfer(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("idempotency_key"),
+                        rs.getString("debit_account_id"),
+                        rs.getString("credit_account_id"),
+                        rs.getLong("amount"),
+                        rs.getString("currency"),
+                        rs.getString("reference"),
+                        rs.getObject("posted_at", OffsetDateTime.class).toInstant()))
+                .optional();
     }
 
     public void insertEntry(UUID transferId, String accountId, Direction direction, long amount,
