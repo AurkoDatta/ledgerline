@@ -6,11 +6,12 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import tools.jackson.databind.JsonNode;
 
-/** I4: every transfer id the client saw acknowledged exists in the ledger. */
+/** I4: every transfer id the client saw acknowledged exists in the ledger, holding what the client asked for. */
 final class I4Durability implements Invariant {
 
     static final String ID = "I4-durability";
@@ -26,32 +27,61 @@ final class I4Durability implements Invariant {
         if (ctx.history() == null) {
             return CheckResult.skipped(ID);
         }
-        Set<String> acknowledged = new HashSet<>();
-        HistoryKeys.of(ctx.history()).keys().values().forEach(k -> acknowledged.addAll(k.okTransferIds));
+        Map<String, HistoryKeys.KeyInfo> acknowledged = new HashMap<>();
+        for (HistoryKeys.KeyInfo info : HistoryKeys.of(ctx.history()).keys().values()) {
+            info.okTransferIds.forEach(id -> acknowledged.put(id, info));
+        }
         return Db.read(ctx.ledger(), c -> check(c, acknowledged));
     }
 
-    private CheckResult check(Connection c, Set<String> acknowledged) throws SQLException {
+    private CheckResult check(Connection c, Map<String, HistoryKeys.KeyInfo> acknowledged) throws SQLException {
         Findings findings = new Findings(ID);
-        List<String> ids = new ArrayList<>(acknowledged);
+        List<String> ids = new ArrayList<>(acknowledged.keySet());
         for (int from = 0; from < ids.size(); from += BATCH) {
             List<String> batch = ids.subList(from, Math.min(ids.size(), from + BATCH));
-            Set<String> found = existing(c, batch);
-            batch.stream().filter(id -> !found.contains(id)).sorted()
-                    .forEach(id -> findings.add("I4.missing-transfer", id));
+            Map<String, Stored> found = existing(c, batch);
+            for (String id : batch.stream().sorted().toList()) {
+                Stored stored = found.get(id);
+                if (stored == null) {
+                    findings.add("I4.missing-transfer", id);
+                } else if (!stored.matches(acknowledged.get(id))) {
+                    findings.add("I4.content-mismatch", id + " stored " + stored + " for key " + stored.key());
+                }
+            }
         }
         return findings.build(acknowledged.size());
     }
 
-    private static Set<String> existing(Connection c, List<String> batch) throws SQLException {
+    /** A transfer as stored. */
+    private record Stored(String key, String debit, String credit, long amount, String currency) {
+
+        /** True when the stored transfer is what the acknowledged request asked for. */
+        boolean matches(HistoryKeys.KeyInfo info) {
+            JsonNode request = info.request;
+            return key.equals(info.key)
+                    && request != null
+                    && debit.equals(text(request, "debit"))
+                    && credit.equals(text(request, "credit"))
+                    && amount == info.amount()
+                    && currency.equals(text(request, "currency"));
+        }
+
+        private static String text(JsonNode node, String field) {
+            return node.hasNonNull(field) ? node.get(field).asString() : null;
+        }
+    }
+
+    private static Map<String, Stored> existing(Connection c, List<String> batch) throws SQLException {
         Array ids = c.createArrayOf("text", batch.toArray());
-        Set<String> found = new HashSet<>();
+        Map<String, Stored> found = new HashMap<>();
         try (PreparedStatement ps = c.prepareStatement(
-                "SELECT id::text FROM ledger.transfer WHERE id = ANY (?::uuid[])")) {
+                "SELECT id::text, idempotency_key, debit_account_id, credit_account_id, amount, currency "
+                        + "FROM ledger.transfer WHERE id = ANY (?::uuid[])")) {
             ps.setArray(1, ids);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    found.add(rs.getString(1));
+                    found.put(rs.getString(1), new Stored(rs.getString(2), rs.getString(3), rs.getString(4),
+                            rs.getLong(5), rs.getString(6).trim()));
                 }
             }
         } finally {

@@ -64,6 +64,14 @@ class IdempotencyAndDurabilityTest extends CheckerTestBase {
     }
 
     @Test
+    void i3FailsWhenALedgerTransferHasAKeyNoRequestSent() {
+        ScratchLedger.post("t-phantom", "A", "B", 5);
+        CheckResult result = check("I3-idempotency", cleanHistory().build());
+        assertThat(result.status()).isEqualTo(Status.FAIL);
+        assertThat(result.examples()).containsExactly(new Violation("I3.unknown-key", "t-phantom"));
+    }
+
+    @Test
     void i3IsSkippedWithoutAHistory() {
         assertThat(check("I3-idempotency", null).status()).isEqualTo(Status.SKIPPED);
     }
@@ -84,6 +92,28 @@ class IdempotencyAndDurabilityTest extends CheckerTestBase {
                 cleanHistory().ok("transfer", "t-lost", "A", "B", 10, lost).build());
         assertThat(result.status()).isEqualTo(Status.FAIL);
         assertThat(result.examples()).containsExactly(new Violation("I4.missing-transfer", lost.toString()));
+    }
+
+    @Test
+    void i4FailsWhenAnAcknowledgedTransferWasStoredWithAnotherAmount() {
+        CheckResult result = check("I4-durability", HistoryBuilder.history()
+                .ok("transfer", "t-1", "A", "B", 999, transfer1).build());
+        assertThat(result.status()).isEqualTo(Status.FAIL);
+        assertThat(result.hasViolation("I4.content-mismatch")).isTrue();
+    }
+
+    @Test
+    void i4FailsWhenAnAcknowledgedTransferWasStoredBetweenOtherAccounts() {
+        CheckResult result = check("I4-durability", HistoryBuilder.history()
+                .ok("transfer", "t-1", "B", "A", 300, transfer1).build());
+        assertThat(result.hasViolation("I4.content-mismatch")).isTrue();
+    }
+
+    @Test
+    void i4FailsWhenTheAcknowledgedIdBelongsToAnotherKey() {
+        CheckResult result = check("I4-durability", HistoryBuilder.history()
+                .ok("transfer", "t-2", "B", "A", 100, transfer1).build());
+        assertThat(result.hasViolation("I4.content-mismatch")).isTrue();
     }
 
     @Test
