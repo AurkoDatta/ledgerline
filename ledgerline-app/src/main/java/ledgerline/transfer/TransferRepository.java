@@ -67,6 +67,18 @@ public class TransferRepository {
                 .update();
     }
 
+    /** Posting step 11. The payload's {@code eventId} is set from the same value as the row's {@code event_id}. */
+    public void insertOutbox(UUID transferId, String eventType, String payload) {
+        jdbc.sql("""
+                        INSERT INTO ledger.outbox (event_id, transfer_id, event_type, payload)
+                        SELECT g.e, :transfer, :type, CAST(:payload AS jsonb) || jsonb_build_object('eventId', g.e)
+                        FROM (SELECT uuidv7() AS e) g""")
+                .param("transfer", transferId)
+                .param("type", eventType)
+                .param("payload", payload)
+                .update();
+    }
+
     public enum Direction {
         DEBIT("D", -1),
         CREDIT("C", 1);

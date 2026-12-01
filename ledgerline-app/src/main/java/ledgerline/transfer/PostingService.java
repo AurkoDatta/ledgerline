@@ -5,6 +5,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
 import ledgerline.account.Account;
 import ledgerline.account.AccountRepository;
 import ledgerline.account.AccountRepository.BalancePosition;
@@ -40,15 +42,20 @@ public class PostingService {
     private final TransferRepository transfers;
     private final TransferBodies bodies;
     private final MutationSwitches mutations;
+    private final Counter posted;
 
     public PostingService(PlatformTransactionManager transactions, IdempotencyKeys keys, AccountRepository accounts,
-                          TransferRepository transfers, TransferBodies bodies, MutationSwitches mutations) {
+                          TransferRepository transfers, TransferBodies bodies, MutationSwitches mutations,
+                          MeterRegistry meters) {
         this.transactions = transactions;
         this.keys = keys;
         this.accounts = accounts;
         this.transfers = transfers;
         this.bodies = bodies;
         this.mutations = mutations;
+        this.posted = Counter.builder("ledgerline.transfers.posted")
+                .description("Transfers committed by the posting transaction, not counting replays or rejections")
+                .register(meters);
     }
 
     /**
@@ -75,6 +82,9 @@ public class PostingService {
             throw failure;
         }
         commit(tx);
+        if (outcome instanceof PostingOutcome.Posted) {
+            posted.increment();
+        }
         return outcome;
     }
 
@@ -113,6 +123,7 @@ public class PostingService {
         StoredResponse response = requestHash == null
                 ? new StoredResponse(CREATED, body)
                 : keys.store(key, requestHash, CREATED, body, transfer.id());
+        transfers.insertOutbox(transfer.id(), TransferBodies.EVENT_TYPE, bodies.event(transfer));
         return new PostingOutcome.Posted(transfer, response);
     }
 

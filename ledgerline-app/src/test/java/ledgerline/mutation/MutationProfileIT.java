@@ -57,6 +57,10 @@ class MutationProfileIT extends PostgresIntegrationTest {
         assertThat(second.headers().firstValue("Idempotent-Replayed")).isEmpty();
         assertThat(count("SELECT count(*) FROM ledger.transfer WHERE idempotency_key = :key", key)).isEqualTo(2);
         assertThat(count("SELECT count(*) FROM ledger.idempotency_key WHERE key = :key", key)).isZero();
+        // The switch skips the key, never the outbox write, so I6 still sees both transfers.
+        assertThat(count("""
+                SELECT count(*) FROM ledger.outbox o JOIN ledger.transfer t ON t.id = o.transfer_id
+                WHERE t.idempotency_key = :key""", key)).isEqualTo(2);
     }
 
     private long count(String sql, String key) {

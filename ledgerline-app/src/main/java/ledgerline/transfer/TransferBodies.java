@@ -15,6 +15,8 @@ import tools.jackson.databind.json.JsonMapper;
 public class TransferBodies {
 
     static final int UNPROCESSABLE = 422;
+    public static final String EVENT_TYPE = "TransferPosted";
+    public static final int EVENT_VERSION = 1;
 
     /** Timestamps go out in UTC with exactly millisecond precision. */
     public static final DateTimeFormatter TIMESTAMP =
@@ -39,6 +41,24 @@ public class TransferBodies {
         body.put("status", "posted");
         body.put("postedAt", timestamp(t.postedAt()));
         return json.writeValueAsString(body);
+    }
+
+    /**
+     * The {@code TransferPosted} version 1 event payload, in the same field formats as the 201 body.
+     * {@code eventId} is left out: the outbox insert adds it from the row's own {@code event_id}.
+     */
+    public String event(Transfer t) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("eventType", EVENT_TYPE);
+        payload.put("version", EVENT_VERSION);
+        payload.put("transferId", t.id().toString());
+        payload.put("debitAccountId", t.debitAccountId());
+        payload.put("creditAccountId", t.creditAccountId());
+        payload.put("amount", t.amount());
+        payload.put("currency", t.currency());
+        payload.put("reference", t.reference());
+        payload.put("postedAt", timestamp(t.postedAt()));
+        return json.writeValueAsString(payload);
     }
 
     public String rejected(RejectionCode code) {
