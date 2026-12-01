@@ -15,7 +15,7 @@ import java.util.zip.GZIPOutputStream;
  * Appends events to a JSON Lines file, gzip-compressed when the name ends in {@code .gz}. Safe to
  * call from many threads; the lock is a {@link ReentrantLock} so virtual threads do not pin.
  */
-public final class HistoryWriter implements AutoCloseable {
+public final class HistoryWriter implements HistorySink, AutoCloseable {
 
     private final BufferedWriter out;
     private final ReentrantLock lock = new ReentrantLock();
@@ -30,6 +30,7 @@ public final class HistoryWriter implements AutoCloseable {
         return new HistoryWriter(new BufferedWriter(new OutputStreamWriter(stream, StandardCharsets.UTF_8)));
     }
 
+    @Override
     public void append(HistoryEvent event) {
         String line = HistoryCodec.toLine(event);
         lock.lock();
