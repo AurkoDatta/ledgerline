@@ -1,5 +1,6 @@
 package ledgerline.support;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -17,7 +18,7 @@ public final class LedgerlinePostgres {
     public static final String IMAGE = "postgres:18.7";
     public static final String DATABASE = "ledgerline";
 
-    private static final Path ROLES_SCRIPT = Path.of("..", "deploy", "postgres", "initdb", "01-roles.sql");
+    private static final Path ROLES_SCRIPT = findRolesScript();
     private static final Map<String, String> PASSWORDS = Map.of(
             "ledgerline_owner", "owner-test",
             "ledgerline_app", "app-test",
@@ -42,6 +43,18 @@ public final class LedgerlinePostgres {
                 .withEnv("LEDGERLINE_CHECKER_PASSWORD", password("ledgerline_checker"));
         container.start();
         return container;
+    }
+
+    /** Walks up from the working directory, so tests run from the module or the repository root. */
+    private static Path findRolesScript() {
+        Path relative = Path.of("deploy", "postgres", "initdb", "01-roles.sql");
+        for (Path dir = Path.of("").toAbsolutePath(); dir != null; dir = dir.getParent()) {
+            Path candidate = dir.resolve(relative);
+            if (Files.isRegularFile(candidate)) {
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("Cannot find " + relative + " above " + Path.of("").toAbsolutePath());
     }
 
     public static String jdbcUrl() {

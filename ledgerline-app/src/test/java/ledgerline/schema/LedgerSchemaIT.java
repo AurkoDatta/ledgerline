@@ -147,6 +147,83 @@ class LedgerSchemaIT extends PostgresIntegrationTest {
     }
 
     @Nested
+    class Constraints {
+
+        @ParameterizedTest
+        @CsvSource(delimiter = '|', value = {
+                "account_id_check                     | INSERT INTO ledger.account (id, currency, allow_overdraft) VALUES ('bad id', 'USD', false)",
+                "account_currency_check               | INSERT INTO ledger.account (id, currency, allow_overdraft) VALUES ('%1$s-x', 'usd', false)",
+                "transfer_amount_check                | INSERT INTO ledger.transfer (idempotency_key, debit_account_id, credit_account_id, amount, currency) VALUES ('k', '%1$s-d', '%1$s-c', 0, 'USD')",
+                "transfer_amount_check                | INSERT INTO ledger.transfer (idempotency_key, debit_account_id, credit_account_id, amount, currency) VALUES ('k', '%1$s-d', '%1$s-c', 1000000000000001, 'USD')",
+                "transfer_reference_check             | INSERT INTO ledger.transfer (idempotency_key, debit_account_id, credit_account_id, amount, currency, reference) VALUES ('k', '%1$s-d', '%1$s-c', 1, 'USD', repeat('r', 65))",
+                "transfer_distinct_accounts           | INSERT INTO ledger.transfer (idempotency_key, debit_account_id, credit_account_id, amount, currency) VALUES ('k', '%1$s-d', '%1$s-d', 1, 'USD')",
+                "idempotency_key_key_check            | INSERT INTO ledger.idempotency_key (key, request_hash, response_status, response_body) VALUES ('bad key', sha256('x'), 422, '{}')",
+                "idempotency_key_request_hash_check   | INSERT INTO ledger.idempotency_key (key, request_hash, response_status, response_body) VALUES ('%1$s', '\\x00', 422, '{}')",
+                "idempotency_outcome                  | INSERT INTO ledger.idempotency_key (key, request_hash, response_status, response_body) VALUES ('%1$s', sha256('x'), 201, '{}')",
+                "account_no_overdraft                 | UPDATE ledger.account SET balance = -1 WHERE id = '%1$s-c'"})
+        void rejectsRowsThatBreakAConstraint(String constraint, String sql) throws SQLException {
+            String prefix = uniqueId("c");
+            try (Connection app = LedgerlinePostgres.connect("ledgerline_app");
+                 Statement st = app.createStatement()) {
+                createAccount(app, prefix + "-d", "USD", true);
+                createAccount(app, prefix + "-c", "USD", false);
+
+                assertThatThrownBy(() -> st.executeUpdate(sql.formatted(prefix)))
+                        .isInstanceOf(SQLException.class)
+                        .hasMessageContaining(constraint);
+            }
+        }
+
+        @Test
+        void rejectsAPostedKeyRowWithoutATransferAndARejectionWithOne() throws SQLException {
+            try (Connection app = LedgerlinePostgres.connect("ledgerline_app")) {
+                UUID transferId = postBalancedTransfer(app, 10);
+                app.setAutoCommit(true);
+                try (Statement st = app.createStatement()) {
+                    assertThatThrownBy(() -> st.executeUpdate("""
+                            INSERT INTO ledger.idempotency_key (key, request_hash, response_status, response_body, transfer_id)
+                            VALUES ('%s', sha256('x'), 422, '{}', '%s')""".formatted(uniqueId("k"), transferId)))
+                            .isInstanceOf(SQLException.class)
+                            .hasMessageContaining("idempotency_outcome");
+                }
+            }
+        }
+
+        @Test
+        void rejectsASecondEntryOnTheSameSideOfATransfer() throws SQLException {
+            try (Connection app = LedgerlinePostgres.connect("ledgerline_app")) {
+                app.setAutoCommit(false);
+                PendingTransfer t = PendingTransfer.open(app, 5);
+                insertEntry(app, t.id, t.debit, 'D', 5);
+
+                assertThatThrownBy(() -> insertEntry(app, t.id, t.credit, 'D', 5))
+                        .isInstanceOf(SQLException.class)
+                        .hasMessageContaining("entry_one_per_side");
+                app.rollback();
+            }
+        }
+
+        @Test
+        void rejectsTwoEntriesClaimingTheSamePositionOnAnAccount() throws SQLException {
+            try (Connection app = LedgerlinePostgres.connect("ledgerline_app")) {
+                app.setAutoCommit(false);
+                PendingTransfer t = PendingTransfer.open(app, 5);
+                try (Statement st = app.createStatement()) {
+                    String insert = """
+                            INSERT INTO ledger.entry (transfer_id, account_id, direction, amount, account_seq, balance_after)
+                            VALUES ('%s', '%s', '%s', 5, 1, 0)""";
+                    st.executeUpdate(insert.formatted(t.id, t.debit, "D"));
+
+                    assertThatThrownBy(() -> st.executeUpdate(insert.formatted(t.id, t.debit, "C")))
+                            .isInstanceOf(SQLException.class)
+                            .hasMessageContaining("entry_account_seq_unique");
+                }
+                app.rollback();
+            }
+        }
+    }
+
+    @Nested
     class Grants {
 
         @Test
