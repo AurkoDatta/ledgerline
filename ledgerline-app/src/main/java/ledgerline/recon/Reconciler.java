@@ -10,7 +10,7 @@ import java.util.UUID;
 /** Matches settlement file rows to nostro movements by transfer id (DESIGN 4.4, 13.1.4). Pure. */
 final class Reconciler {
 
-    private static final Comparator<ReconBreak> REPORT_ORDER = Comparator
+    static final Comparator<ReconBreak> REPORT_ORDER = Comparator
             .comparing(ReconBreak::type)
             .thenComparing(ReconBreak::transferRef)
             .thenComparing(b -> b.bankRef() == null ? "" : b.bankRef());
