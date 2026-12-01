@@ -19,8 +19,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * HTTP client for the ledger API that records every attempt in a history and follows the client
- * retry rules: an attempt that ends indefinitely, or with a 503 that was not applied, is retried with the
- * same key and body. Each attempt is its own invoke and completion. A caller uses one process id
+ * retry rules: an attempt that ends indefinitely, or with a 503 that was not applied, is retried
+ * with the same key and body. Each attempt is its own invoke and completion. A caller uses one process id
  * per concurrent operation.
  */
 public final class LedgerClient {
