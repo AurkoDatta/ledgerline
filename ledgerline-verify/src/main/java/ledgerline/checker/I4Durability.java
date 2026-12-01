@@ -47,7 +47,7 @@ final class I4Durability implements Invariant {
         Array ids = c.createArrayOf("text", batch.toArray());
         Set<String> found = new HashSet<>();
         try (PreparedStatement ps = c.prepareStatement(
-                "SELECT id::text FROM ledger.transfer WHERE id::text = ANY (?)")) {
+                "SELECT id::text FROM ledger.transfer WHERE id = ANY (?::uuid[])")) {
             ps.setArray(1, ids);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {

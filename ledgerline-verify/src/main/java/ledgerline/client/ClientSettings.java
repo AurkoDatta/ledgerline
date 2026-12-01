@@ -18,6 +18,13 @@ public record ClientSettings(
         }
     }
 
+    /** Exponential backoff, raised to the server's Retry-After when it sent one, never above the maximum. */
+    Duration pause(int attempt, Duration retryAfter) {
+        Duration backoff = backoff(attempt);
+        Duration wanted = retryAfter != null && retryAfter.compareTo(backoff) > 0 ? retryAfter : backoff;
+        return wanted.compareTo(backoffMax) > 0 ? backoffMax : wanted;
+    }
+
     Duration backoff(int attempt) {
         long factor = 1L << Math.min(attempt - 1, 20);
         Duration scaled = backoffBase.multipliedBy(factor);

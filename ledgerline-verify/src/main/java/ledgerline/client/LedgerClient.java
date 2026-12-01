@@ -25,6 +25,7 @@ import tools.jackson.databind.node.ObjectNode;
  */
 public final class LedgerClient {
 
+    private static final Duration MIN_TIMEOUT = Duration.ofMillis(1);
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     private final URI base;
@@ -82,13 +83,16 @@ public final class LedgerClient {
     }
 
     private RequestResult run(int process, String f, String key, JsonNode invokeValue, HttpRequest.Builder request) {
-        HttpRequest built = request.build();
         long started = System.nanoTime();
         boolean sawIndefinite = false;
         Attempt last = null;
         for (int attempt = 1; attempt <= settings.maxAttempts(); attempt++) {
+            Duration remaining = settings.retryWindow().minus(Duration.ofNanos(System.nanoTime() - started));
+            Duration timeout = remaining.compareTo(settings.requestTimeout()) < 0
+                    ? remaining.compareTo(MIN_TIMEOUT) < 0 ? MIN_TIMEOUT : remaining
+                    : settings.requestTimeout();
             history.append(HistoryEvent.invoke(now(), process, f, key, invokeValue));
-            last = send(built);
+            last = send(HttpRequest.newBuilder(request.build(), (name, value) -> true).timeout(timeout).build());
             history.append(HistoryEvent.complete(
                     now(), process, last.type(), f, key, last.historyValue(), last.code(), last.http()));
             if (last.type() == EventType.OK) {
@@ -101,7 +105,7 @@ public final class LedgerClient {
             if (last.type() == EventType.FAIL && !retriableFailure(last)) {
                 return result(sawIndefinite ? Outcome.INDEFINITE : Outcome.FAILED, attempt, last);
             }
-            Duration pause = settings.backoff(attempt);
+            Duration pause = settings.pause(attempt, last.retryAfter());
             boolean outOfTime = Duration.ofNanos(System.nanoTime() - started).plus(pause)
                     .compareTo(settings.retryWindow()) > 0;
             if (attempt == settings.maxAttempts() || outOfTime || !sleep(pause)) {
@@ -123,7 +127,8 @@ public final class LedgerClient {
         try {
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             return Attempt.fromResponse(response.statusCode(), response.body(),
-                    response.headers().firstValue("Idempotent-Replayed").map(Boolean::parseBoolean).orElse(false));
+                    response.headers().firstValue("Idempotent-Replayed").map(Boolean::parseBoolean).orElse(false),
+                    response.headers().firstValue("Retry-After").map(LedgerClient::seconds).orElse(null));
         } catch (HttpTimeoutException e) {
             return Attempt.indefinite("TIMEOUT", null);
         } catch (IOException e) {
@@ -131,6 +136,14 @@ public final class LedgerClient {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return Attempt.indefinite("INTERRUPTED", null);
+        }
+    }
+
+    private static Duration seconds(String value) {
+        try {
+            return Duration.ofSeconds(Long.parseLong(value.trim()));
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 

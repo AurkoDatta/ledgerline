@@ -40,6 +40,12 @@ public final class History {
                     throw new IllegalArgumentException(
                             "completion without invoke on process " + event.process() + " at t=" + event.t());
                 }
+                HistoryEvent invoke = invokes.get(index);
+                if (!invoke.f().equals(event.f()) || !invoke.key().equals(event.key())) {
+                    throw new IllegalArgumentException("completion at t=" + event.t() + " on process "
+                            + event.process() + " does not match its invoke (" + invoke.f() + " " + invoke.key()
+                            + " vs " + event.f() + " " + event.key() + ")");
+                }
                 completions.put(index, event);
             }
         }

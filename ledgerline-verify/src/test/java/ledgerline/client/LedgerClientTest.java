@@ -36,7 +36,11 @@ class LedgerClientTest {
 
     record Seen(String method, String path, String apiKey, String idempotencyKey, String body) {}
 
-    record Reply(int status, String body, long delayMs, boolean drop) {}
+    record Reply(int status, String body, long delayMs, boolean drop, String retryAfter) {
+        Reply(int status, String body, long delayMs, boolean drop) {
+            this(status, body, delayMs, drop, null);
+        }
+    }
 
     static Reply reply(int status, String body) {
         return new Reply(status, body, 0, false);
@@ -72,6 +76,9 @@ class LedgerClientTest {
             }
             byte[] bytes = reply.body().getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
+            if (reply.retryAfter() != null) {
+                exchange.getResponseHeaders().add("Retry-After", reply.retryAfter());
+            }
             if (exchange.getRequestURI().getPath().equals("/v1/transfers") && reply.status() == 201 && seen.size() > 1) {
                 exchange.getResponseHeaders().add("Idempotent-Replayed", "true");
             }
@@ -263,5 +270,31 @@ class LedgerClientTest {
         assertThat(seen.get(0).body()).contains("\"currency\":\"USD\"", "\"allowOverdraft\":false");
         assertThat(attempts().get(0).f()).isEqualTo("create_account");
         assertThat(attempts().get(0).key()).isEqualTo("acct-1");
+    }
+
+    @Test
+    void anAttemptNeverRunsPastTheRetryWindow() {
+        ClientSettings tight = new ClientSettings(
+                Duration.ofSeconds(5), 5, Duration.ofMillis(400), Duration.ofMillis(1), Duration.ofMillis(1));
+        client = new LedgerClient(URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
+                "test-key", history, System.nanoTime(), tight);
+        script = n -> new Reply(201, created(), 3_000, false);
+        long start = System.nanoTime();
+        RequestResult result = client.transfer(1, SPEC);
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(1));
+        assertThat(result.outcome()).isEqualTo(Outcome.INDEFINITE);
+    }
+
+    @Test
+    void retryAfterRaisesThePauseUpToTheMaximum() {
+        ClientSettings settings = new ClientSettings(
+                Duration.ofSeconds(2), 3, Duration.ofSeconds(10), Duration.ofMillis(1), Duration.ofMillis(200));
+        client = new LedgerClient(URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
+                "test-key", history, System.nanoTime(), settings);
+        script = n -> n == 1 ? new Reply(503, problem("UNAVAILABLE", "not_applied"), 0, false, "1") : reply(201, created());
+        client.transfer(1, SPEC);
+        List<Attempt> recorded = attempts();
+        long gapMs = (recorded.get(1).invoke().t() - recorded.get(0).completion().t()) / 1_000_000;
+        assertThat(gapMs).isBetween(190L, 600L);
     }
 }

@@ -13,6 +13,9 @@ public final class Checker {
      * result, so a broken checker can never look like a pass.
      */
     public static CheckReport run(CheckContext ctx, List<Invariant> invariants) {
+        if (invariants.isEmpty()) {
+            throw new IllegalArgumentException("no invariants to check: an empty set must not count as a pass");
+        }
         List<CheckResult> results = new ArrayList<>();
         for (Invariant invariant : invariants) {
             try {

@@ -1,6 +1,7 @@
 package ledgerline.history;
 
 import java.io.BufferedReader;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -34,6 +35,8 @@ public final class HistoryReader {
                     throw new IllegalArgumentException("bad history line " + number + ": " + e.getMessage(), e);
                 }
             }
+        } catch (EOFException truncated) {
+            // A run killed mid-write leaves a gzip stream without its end; keep the lines read so far.
         }
         return new History(events);
     }

@@ -44,6 +44,16 @@ public final class HistoryWriter implements HistorySink, AutoCloseable {
         }
     }
 
+    /** Pushes buffered events to the file; call it before a point where the process may be killed. */
+    public void flush() throws IOException {
+        lock.lock();
+        try {
+            out.flush();
+        } finally {
+            lock.unlock();
+        }
+    }
+
     @Override
     public void close() throws IOException {
         lock.lock();

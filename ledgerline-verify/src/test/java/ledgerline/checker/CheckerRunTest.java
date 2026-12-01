@@ -77,4 +77,10 @@ class CheckerRunTest extends CheckerTestBase {
         assertThat(i7.get("examples").get(0).get("subCheck").asString()).isEqualTo("I7.seq-mismatch");
         assertThat(i7.get("stats").get("violations.I7.seq-mismatch").asLong()).isEqualTo(1);
     }
+
+    @Test
+    void anEmptyInvariantSetIsRejectedInsteadOfPassing() {
+        assertThatThrownBy(() -> Checker.run(context(null), List.of()))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

@@ -1,32 +1,33 @@
 package ledgerline.client;
 
+import java.time.Duration;
 import ledgerline.history.EventType;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /** The classified result of one HTTP attempt (DESIGN.md 5.1). */
-record Attempt(EventType type, Integer http, String code, JsonNode body, boolean replayed) {
+record Attempt(EventType type, Integer http, String code, JsonNode body, boolean replayed, Duration retryAfter) {
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
     static Attempt indefinite(String code, Integer http) {
-        return new Attempt(EventType.INFO, http, code, null, false);
+        return new Attempt(EventType.INFO, http, code, null, false, null);
     }
 
-    static Attempt fromResponse(int status, String text, boolean replayed) {
+    static Attempt fromResponse(int status, String text, boolean replayed, Duration retryAfter) {
         JsonNode body = parse(text);
         String code = body != null && body.hasNonNull("code") ? body.get("code").asString() : null;
         if (status >= 200 && status < 300) {
-            return new Attempt(EventType.OK, status, null, body, replayed);
+            return new Attempt(EventType.OK, status, null, body, replayed, null);
         }
         if (status >= 400 && status < 500) {
-            return new Attempt(EventType.FAIL, status, code, body, false);
+            return new Attempt(EventType.FAIL, status, code, body, false, retryAfter);
         }
         if (status == 503 && body != null && "not_applied".equals(textOf(body, "outcome"))) {
-            return new Attempt(EventType.FAIL, status, code, body, false);
+            return new Attempt(EventType.FAIL, status, code, body, false, retryAfter);
         }
-        return new Attempt(EventType.INFO, status, code == null ? "HTTP_" + status : code, body, false);
+        return new Attempt(EventType.INFO, status, code == null ? "HTTP_" + status : code, body, false, retryAfter);
     }
 
     /** Value of the completion event: transfer id and replay flag for a success, nothing otherwise. */

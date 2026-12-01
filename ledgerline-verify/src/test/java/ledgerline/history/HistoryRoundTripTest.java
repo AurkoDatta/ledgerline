@@ -109,4 +109,28 @@ class HistoryRoundTripTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("line 1");
     }
+
+    @Test
+    void rejectsACompletionThatDoesNotMatchItsInvoke() {
+        List<HistoryEvent> events = List.of(
+                invoke(1, 1, "k1"),
+                HistoryEvent.complete(2, 1, EventType.OK, "transfer", "other-key", null, null, 201));
+        assertThatThrownBy(() -> new History(events))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("does not match");
+    }
+
+    @Test
+    void readsTheEventsBeforeATruncatedGzipTail() throws IOException {
+        Path file = dir.resolve("killed.jsonl.gz");
+        try (HistoryWriter w = HistoryWriter.open(file)) {
+            for (int i = 0; i < 2000; i++) {
+                w.append(invoke(i, i, "key-" + i));
+            }
+        }
+        byte[] bytes = Files.readAllBytes(file);
+        Files.write(file, java.util.Arrays.copyOf(bytes, bytes.length - 40));
+        int read = HistoryReader.read(file).events().size();
+        assertThat(read).isPositive().isLessThan(2000);
+    }
 }
