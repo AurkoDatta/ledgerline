@@ -134,6 +134,22 @@ class OutboxRelayIT {
     }
 
     @Test
+    void recreatesTheTopicIfItDisappearsWhileRunning() throws Exception {
+        awaitTrue("relay idle", () -> unpublished() == 0);
+        try (Admin admin = Admin.create(Map.of(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG,
+                LedgerlineKafka.bootstrapServers()))) {
+            admin.deleteTopics(List.of(TransferPostedTopic.NAME)).all().get();
+            awaitTrue("topic deleted", () -> !topicNames(admin).contains(TransferPostedTopic.NAME));
+
+            List<Row> rows = List.of(commitOutboxRow(), commitOutboxRow());
+
+            awaitPublished(rows);
+            assertThat(topicNames(admin)).contains(TransferPostedTopic.NAME);
+            assertThat(recordsFor(rows)).hasSize(2);
+        }
+    }
+
+    @Test
     void exportsTheUnpublishedGauge() {
         awaitTrue("relay idle", () -> unpublished() == 0);
 

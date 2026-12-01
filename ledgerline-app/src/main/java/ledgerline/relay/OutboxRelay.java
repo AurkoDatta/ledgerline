@@ -108,6 +108,8 @@ public class OutboxRelay implements SmartLifecycle {
                 return;
             } catch (RuntimeException e) {
                 // A missing table, a refused connection or an unreachable broker are all transient here.
+                // The topic may be what went missing (a wiped broker), so check it again before the next send.
+                topicReady = false;
                 log.warn("Outbox relay pass failed, retrying in {} ms: {}", backoff.toMillis(), e.toString());
                 if (!sleep(backoff)) {
                     return;
