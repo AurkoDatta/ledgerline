@@ -4,7 +4,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-/** The JSON shape shared by POST and GET (DESIGN 13.1.4): fixed field order, absent values as null. */
+/** The JSON shape shared by POST and GET: fixed field order, absent values as null. */
 final class ReconBodies {
 
     private final JsonMapper json;

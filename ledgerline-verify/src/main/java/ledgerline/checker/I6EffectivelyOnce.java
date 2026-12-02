@@ -14,8 +14,8 @@ import ledgerline.checker.I6Data.Transfer;
 import tools.jackson.databind.JsonNode;
 
 /**
- * I6: every transfer's event is published, delivered once and has its effect applied exactly once
- * (DESIGN 13.1.3). The ledger side and the downstream side are read separately and compared here.
+ * I6: every transfer's event is published, delivered once and has its effect applied exactly once.
+ * The ledger side and the downstream side are read separately and compared here.
  */
 final class I6EffectivelyOnce implements Invariant {
 

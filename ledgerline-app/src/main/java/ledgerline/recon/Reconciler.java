@@ -9,7 +9,7 @@ import java.util.UUID;
 
 import ledgerline.api.ApiProblem;
 
-/** Matches settlement file rows to nostro movements by transfer id (DESIGN 4.4, 13.1.4). Pure. */
+/** Matches settlement file rows to nostro movements by transfer id. Pure: no database, no clock. */
 final class Reconciler {
 
     static final Comparator<ReconBreak> REPORT_ORDER = Comparator
