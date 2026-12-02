@@ -31,11 +31,13 @@
         <module>ledgerline-app</module>
         <module>ledgerline-verify</module>
         <module>ledgerline-it</module>
+        <module>ledgerline-harness</module>
     </modules>
 
     <properties>
         <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <toxiproxy-java.version>2.1.11</toxiproxy-java.version>
     </properties>
 
     <dependencyManagement>
@@ -54,6 +56,11 @@
                 <groupId>ledgerline</groupId>
                 <artifactId>ledgerline-verify</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>eu.rekawek.toxiproxy</groupId>
+                <artifactId>toxiproxy-java</artifactId>
+                <version>${toxiproxy-java.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
