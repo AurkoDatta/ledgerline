@@ -37,7 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * The reconciliation engine against a file the generator wrote from the real ledger: it must report
- * exactly the planted discrepancies and nothing else (DESIGN 4.4, 13.1.4).
+ * exactly the planted discrepancies and nothing else.
  */
 class ReconciliationAcceptanceIT extends AcceptanceTest {
 

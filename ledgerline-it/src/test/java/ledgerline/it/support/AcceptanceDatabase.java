@@ -75,7 +75,7 @@ public final class AcceptanceDatabase {
         return ds;
     }
 
-    /** The data source for the downstream schema: the checker role reads it as well (DESIGN 13.1.1). */
+    /** The data source for the downstream schema: the checker role has read access to it as well. */
     public static DataSource downstreamCheckerDataSource() {
         return checkerDataSource();
     }

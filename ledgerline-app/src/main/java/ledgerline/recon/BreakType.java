@@ -1,6 +1,6 @@
 package ledgerline.recon;
 
-/** Break types in report order (DESIGN 4.4). */
+/** The four break types, in the order a report lists them. */
 public enum BreakType {
     MISSING_IN_BANK,
     MISSING_IN_LEDGER,

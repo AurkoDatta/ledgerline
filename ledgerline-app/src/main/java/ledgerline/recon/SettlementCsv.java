@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 
 import ledgerline.api.ApiProblem;
 
-/** Parses and validates the settlement file (DESIGN 13.1.4). Errors name the 1-based line. */
+/** Parses and validates the settlement file. Errors name the 1-based line. */
 final class SettlementCsv {
 
     static final String HEADER = "bank_ref,value_date,direction,amount,currency,transfer_ref";

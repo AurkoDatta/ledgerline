@@ -7,7 +7,10 @@ import java.util.UUID;
 record ReconBreak(BreakType type, UUID transferRef, String bankRef, Long ledgerAmount, Long bankAmount,
                   LocalDate ledgerDate, LocalDate bankDate) {
 
-    /** This break's share of the drift (DESIGN 13.1.4 rule 5). */
+    /**
+     * This break's share of the drift: the ledger amount for a missing or date-shifted row, the bank amount for a
+     * row the ledger lacks, and the absolute difference for an amount mismatch.
+     */
     long drift() {
         return switch (type) {
             case MISSING_IN_BANK, DATE_MISMATCH -> Math.abs(ledgerAmount);

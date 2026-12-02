@@ -1,5 +1,5 @@
-# Scrapes every Ledgerline role. relay and consumer arrive in later Stage 2 cards; until then
-# their targets show as down, which is expected.
+# Scrapes every Ledgerline role. A target shows as down while its role is not running, which is
+# expected for a stack started without them.
 global:
   scrape_interval: 5s
 
