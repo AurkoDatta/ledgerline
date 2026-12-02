@@ -71,6 +71,24 @@ class InboxConsumerIT extends ConsumerIntegrationTest {
     }
 
     @Test
+    void aRecordTheDatabaseRefusesGoesToDeadLetterAndDoesNotBlockItsPartition() {
+        // Parses as a valid event, but Postgres cannot store the timestamp: no retry can ever apply it.
+        Event refused = Event.random(9);
+        byte[] value = refused.payload().replace("2026-12-01T10:00:00.123Z", "+999999999-12-31T23:59:59Z")
+                .getBytes(StandardCharsets.UTF_8);
+        Event after = Event.random(4);
+
+        send(refused.transferId().toString(), refused.eventId(), value, 1);
+        send(after.transferId().toString(), after.eventId(), after.payload().getBytes(StandardCharsets.UTF_8), 1);
+
+        awaitTrue("event after the refused one applied", () -> activityRows(after.eventId()) == 2);
+        assertThat(activityRows(refused.eventId())).isZero();
+        assertThat(inboxRows(refused.eventId())).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM downstream.dead_letter WHERE raw_value = ? AND error LIKE '22%'",
+                value)).isEqualTo(1);
+    }
+
+    @Test
     void aDatabaseErrorRollsBackAndTheBatchIsRetriedFromItsFirstOffset() throws Exception {
         Event event = Event.random(42);
         try (Connection owner = LedgerlinePostgres.connect("ledgerline_owner");

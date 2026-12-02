@@ -41,7 +41,7 @@ class BatchApplier {
     }
 
     /** Returns false when the record was a duplicate and nothing was written for it. */
-    private boolean applyOne(ConsumerRecord<String, byte[]> record) {
+    boolean applyOne(ConsumerRecord<String, byte[]> record) {
         Optional<UUID> headerId = headerEventId(record);
         TransferPostedEvent event;
         try {
@@ -51,16 +51,26 @@ class BatchApplier {
                 throw new InvalidEventException("event-id header does not match payload eventId");
             }
         } catch (InvalidEventException e) {
-            if (headerId.isPresent() && !firstDelivery(headerId.get(), record)) {
-                return false;
-            }
-            downstream.deadLetter(record.topic(), record.partition(), record.offset(), record.value(), e.getMessage());
-            return true;
+            return deadLetter(record, e.getMessage());
         }
         if (!firstDelivery(event.eventId(), record)) {
             return false;
         }
         downstream.applyEffect(event);
+        return true;
+    }
+
+    /**
+     * Records a record that can never be applied, with its inbox row when it carries an event id, so
+     * a redelivery of it is a duplicate rather than a second dead letter. Returns false for such a
+     * duplicate.
+     */
+    boolean deadLetter(ConsumerRecord<String, byte[]> record, String reason) {
+        Optional<UUID> headerId = headerEventId(record);
+        if (headerId.isPresent() && !firstDelivery(headerId.get(), record)) {
+            return false;
+        }
+        downstream.deadLetter(record.topic(), record.partition(), record.offset(), record.value(), reason);
         return true;
     }
 
