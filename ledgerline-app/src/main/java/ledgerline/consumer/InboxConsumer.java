@@ -81,9 +81,14 @@ public class InboxConsumer implements SmartLifecycle {
             current.wakeup();
         }
         if (worker != null) {
-            worker.interrupt();
+            // wakeup() ends a poll; an interrupt during close() would make the client log errors
+            // and skip leaving the group, so interrupt only if the thread is still in a backoff sleep.
             try {
-                worker.join(MAX_BACKOFF.multipliedBy(2).toMillis());
+                worker.join(MAX_BACKOFF.toMillis() + 1000);
+                if (worker.isAlive()) {
+                    worker.interrupt();
+                    worker.join(MAX_BACKOFF.toMillis());
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
@@ -152,8 +157,51 @@ public class InboxConsumer implements SmartLifecycle {
             duplicatesSkipped.increment(duplicates == null ? 0 : duplicates);
             return true;
         } catch (RuntimeException e) {
-            log.warn("Batch of {} records rolled back, seeking back: {}", records.count(), e.toString());
+            if (!DataErrors.isDataError(e)) {
+                log.warn("Batch of {} records rolled back, seeking back: {}", records.count(), e.toString());
+                return false;
+            }
+            log.warn("Batch of {} records hit a data error, applying them one at a time: {}",
+                    records.count(), e.toString());
+            return applyOneByOne(records);
+        }
+    }
+
+    /**
+     * After a data error (a value the database refuses, which no retry can fix), each record gets its
+     * own transaction, and the one the database refuses goes to the dead-letter table, so it cannot
+     * block its partition. Returns false if a transient error stops this, so the caller seeks back;
+     * the records already committed then come back as duplicates.
+     */
+    private boolean applyOneByOne(ConsumerRecords<String, byte[]> records) {
+        int duplicates = 0;
+        try {
+            for (ConsumerRecord<String, byte[]> record : records) {
+                if (!applyAlone(record)) {
+                    duplicates++;
+                }
+            }
+            return true;
+        } catch (RuntimeException e) {
+            log.warn("Record-by-record retry stopped, seeking back: {}", e.toString());
             return false;
+        } finally {
+            duplicatesSkipped.increment(duplicates);
+        }
+    }
+
+    /** Returns false for a duplicate. Throws on a transient error. */
+    private boolean applyAlone(ConsumerRecord<String, byte[]> record) {
+        try {
+            return Boolean.TRUE.equals(transactions.execute(status -> applier.applyOne(record)));
+        } catch (RuntimeException e) {
+            if (!DataErrors.isDataError(e)) {
+                throw e;
+            }
+            String reason = DataErrors.describe(e);
+            log.warn("Record {}-{}@{} refused by the database, dead-lettering it: {}",
+                    record.topic(), record.partition(), record.offset(), reason);
+            return Boolean.TRUE.equals(transactions.execute(status -> applier.deadLetter(record, reason)));
         }
     }
 
