@@ -83,4 +83,57 @@ class WorkloadTest {
         assertThatThrownBy(() -> new WorkloadConfig(1, "r1", 10, 10, 100, 50, "usd"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    private static WorkloadConfig withDuplicates(long seed, double fraction) {
+        return new WorkloadConfig(seed, "r1", 100, 2_000, 100_000, 50_000, "USD", fraction);
+    }
+
+    @Test
+    void duplicateFractionPicksExactlyThatShareOfDistinctTransferKeys() {
+        Workload w = Workload.generate(withDuplicates(9, 0.01));
+
+        assertThat(w.duplicateKeys()).hasSize(20);
+        Set<String> keys = new HashSet<>();
+        w.transfers().forEach(t -> keys.add(t.key()));
+        assertThat(keys).containsAll(w.duplicateKeys());
+        assertThat(Workload.generate(withDuplicates(9, 0.25)).duplicateKeys()).hasSize(500);
+        assertThat(Workload.generate(withDuplicates(9, 0.5)).duplicateKeys()).hasSize(1_000);
+    }
+
+    @Test
+    void withoutADuplicateFractionNothingIsDoubled() {
+        assertThat(Workload.generate(config(9)).duplicateKeys()).isEmpty();
+        assertThat(Workload.generate(withDuplicates(9, 0)).duplicateKeys()).isEmpty();
+    }
+
+    @Test
+    void theSameSeedChoosesTheSameDuplicates() {
+        assertThat(Workload.generate(withDuplicates(9, 0.1))).isEqualTo(Workload.generate(withDuplicates(9, 0.1)));
+        assertThat(Workload.generate(withDuplicates(9, 0.1)).duplicateKeys())
+                .isNotEqualTo(Workload.generate(withDuplicates(10, 0.1)).duplicateKeys());
+    }
+
+    @Test
+    void theFractionDoesNotChangeTheTransfersAccountsOrMints() {
+        Workload plain = Workload.generate(withDuplicates(9, 0));
+        Workload doubled = Workload.generate(withDuplicates(9, 0.3));
+
+        assertThat(doubled.transfers()).isEqualTo(plain.transfers());
+        assertThat(doubled.accounts()).isEqualTo(plain.accounts());
+        assertThat(doubled.mints()).isEqualTo(plain.mints());
+    }
+
+    @Test
+    void theSevenArgumentConstructorMeansNoDuplicates() {
+        assertThat(config(3).duplicateFraction()).isZero();
+        assertThat(Workload.generate(config(3))).isEqualTo(Workload.generate(withDuplicates(3, 0)));
+    }
+
+    @Test
+    void aDuplicateFractionOutsideZeroToHalfIsRefused() {
+        for (double bad : new double[] {-0.01, 0.51, 1, Double.NaN, Double.POSITIVE_INFINITY}) {
+            assertThatThrownBy(() -> withDuplicates(1, bad)).as("" + bad)
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
 }

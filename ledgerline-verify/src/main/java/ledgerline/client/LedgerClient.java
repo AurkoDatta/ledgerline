@@ -8,6 +8,7 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicInteger;
 import ledgerline.history.EventType;
 import ledgerline.history.HistoryEvent;
 import ledgerline.history.HistorySink;
@@ -34,6 +35,7 @@ public final class LedgerClient {
     private final long runStartNanos;
     private final ClientSettings settings;
     private final HttpClient http;
+    private final AtomicInteger inFlight = new AtomicInteger();
 
     public LedgerClient(URI base, String apiKey, HistorySink history, long runStartNanos, ClientSettings settings) {
         this.base = base;
@@ -82,7 +84,22 @@ public final class LedgerClient {
         return run(process, f, spec.key(), value, request);
     }
 
+    /** Requests started and not yet completed, with every retry of a request counted inside that request. */
+    public int inFlight() {
+        return inFlight.get();
+    }
+
     private RequestResult run(int process, String f, String key, JsonNode invokeValue, HttpRequest.Builder request) {
+        inFlight.incrementAndGet();
+        try {
+            return attempts(process, f, key, invokeValue, request);
+        } finally {
+            inFlight.decrementAndGet();
+        }
+    }
+
+    private RequestResult attempts(
+            int process, String f, String key, JsonNode invokeValue, HttpRequest.Builder request) {
         long started = System.nanoTime();
         boolean sawIndefinite = false;
         Attempt last = null;
