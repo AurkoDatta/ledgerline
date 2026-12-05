@@ -1,7 +1,5 @@
 package ledgerline.harness.topology;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
@@ -16,33 +14,21 @@ import ledgerline.checker.RunInfo;
 import ledgerline.client.ClientSettings;
 import ledgerline.client.LedgerClient;
 import ledgerline.client.Outcome;
+import ledgerline.harness.support.AppImage;
 import ledgerline.history.HistoryRecorder;
 import ledgerline.workload.Workload;
 import ledgerline.workload.WorkloadConfig;
 import ledgerline.workload.WorkloadRunner;
-import org.testcontainers.images.builder.ImageFromDockerfile;
 
-/** Builds the app image from the copied jar and drives workloads and checks for the topology checks. */
+/** Starts the topology from the app image and drives workloads and checks for the topology checks. */
 final class TopologyFixture {
-
-    static final Path ROLES = Path.of("..", "deploy", "postgres", "initdb", "01-roles.sql");
-    private static final Path APP_JAR = Path.of("target", "app", "ledgerline.jar");
-
-    /** Built once per JVM. */
-    static final ImageFromDockerfile APP_IMAGE = new ImageFromDockerfile("ledgerline-harness-checks", false)
-            .withFileFromPath("ledgerline.jar", requireJar())
-            .withDockerfileFromBuilder(b -> b
-                    .from("eclipse-temurin:21.0.13.1_2-jre-noble")
-                    .copy("ledgerline.jar", "/app/ledgerline.jar")
-                    .entryPoint("java", "-XX:MaxRAMPercentage=75", "-jar", "/app/ledgerline.jar")
-                    .build());
 
     final HarnessTopology topology;
     final HistoryRecorder history = new HistoryRecorder();
     final LedgerClient client;
 
     TopologyFixture(Map<Target, Map<String, String>> appEnv) {
-        topology = HarnessTopology.start(APP_IMAGE, ROLES, appEnv);
+        topology = HarnessTopology.start(AppImage.IMAGE, AppImage.ROLES, appEnv);
         client = new LedgerClient(topology.apiUri(), HarnessTopology.API_KEY, history, System.nanoTime(),
                 ClientSettings.DEFAULT);
     }
@@ -86,13 +72,5 @@ final class TopologyFixture {
             }
             HarnessTopology.sleep(Duration.ofMillis(100));
         }
-    }
-
-    private static Path requireJar() {
-        if (!Files.isRegularFile(APP_JAR)) {
-            throw new IllegalStateException(APP_JAR.toAbsolutePath()
-                    + " is missing; run with -Pharness-checks so pre-integration-test copies the app jar");
-        }
-        return APP_JAR;
     }
 }
