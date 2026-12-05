@@ -14,6 +14,21 @@
     <name>ledgerline-harness</name>
     <description>Fault-injection harness: seeded runs against the full topology, checked by the verify module</description>
 
+    <properties>
+        <harness.checks.excluded>harness-checks</harness.checks.excluded>
+        <harness.checks.skip>true</harness.checks.skip>
+    </properties>
+
+    <profiles>
+        <profile>
+            <id>harness-checks</id>
+            <properties>
+                <harness.checks.excluded/>
+                <harness.checks.skip>false</harness.checks.skip>
+            </properties>
+        </profile>
+    </profiles>
+
     <dependencies>
         <dependency>
             <groupId>ledgerline</groupId>
@@ -50,6 +65,21 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <!-- Only so the reactor builds the app first and the jar copy below takes this build's jar,
+                 never a stale one from the local repository. Nothing from it is on the classpath. -->
+            <groupId>ledgerline</groupId>
+            <artifactId>ledgerline-app</artifactId>
+            <version>${project.version}</version>
+            <classifier>exec</classifier>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
@@ -64,9 +94,45 @@
     <build>
         <plugins>
             <plugin>
+                <!-- The harness integration tests run the app roles from this jar, like the delivery tests. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>copy-app-jar</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>copy</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${harness.checks.skip}</skip>
+                            <artifactItems>
+                                <artifactItem>
+                                    <groupId>ledgerline</groupId>
+                                    <artifactId>ledgerline-app</artifactId>
+                                    <version>${project.version}</version>
+                                    <classifier>exec</classifier>
+                                    <outputDirectory>${project.build.directory}/app</outputDirectory>
+                                    <destFileName>ledgerline.jar</destFileName>
+                                </artifactItem>
+                            </artifactItems>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <!-- The topology checks take minutes, so they run only with -Pharness-checks. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <excludedGroups>${harness.checks.excluded}</excludedGroups>
+                </configuration>
+            </plugin>
+            <plugin>
                 <!-- Runs the harness: ./mvnw -q -pl ledgerline-harness exec:java with its options in exec.args. -->
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
+                <version>3.7.0</version>
                 <configuration>
                     <mainClass>ledgerline.harness.run.HarnessMain</mainClass>
                 </configuration>
