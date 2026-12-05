@@ -56,12 +56,14 @@ final class I3Idempotency implements Invariant {
 
     /** A transfer under a key that no request in the history sent: money the client never asked for. */
     private static void collectUnknownKeys(Connection c, HistoryKeys history, Findings findings) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement("SELECT DISTINCT idempotency_key FROM ledger.transfer");
-                ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                String key = rs.getString(1);
-                if (!history.keys().containsKey(key)) {
-                    findings.add("I3.unknown-key", key);
+        try (PreparedStatement ps = c.prepareStatement("SELECT DISTINCT idempotency_key FROM ledger.transfer")) {
+            ps.setFetchSize(Db.FETCH);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String key = rs.getString(1);
+                    if (!history.keys().containsKey(key)) {
+                        findings.add("I3.unknown-key", key);
+                    }
                 }
             }
         }

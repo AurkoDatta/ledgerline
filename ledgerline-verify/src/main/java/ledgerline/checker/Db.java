@@ -9,6 +9,8 @@ import javax.sql.DataSource;
 /** Small JDBC helpers for read-only checks. */
 final class Db {
 
+    static final int FETCH = 10_000;
+
     private Db() {}
 
     @FunctionalInterface
@@ -34,9 +36,13 @@ final class Db {
 
     /** Runs a query whose first column is the violation subject and records one violation per row. */
     static void collect(Connection c, String sql, Findings findings, String subCheck) throws SQLException {
-        try (PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                findings.add(subCheck, rs.getString(1));
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            // Without a fetch size the driver reads the whole result into memory first.
+            ps.setFetchSize(FETCH);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    findings.add(subCheck, rs.getString(1));
+                }
             }
         }
     }

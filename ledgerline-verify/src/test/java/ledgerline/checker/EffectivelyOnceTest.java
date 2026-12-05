@@ -191,6 +191,33 @@ class EffectivelyOnceTest extends CheckerTestBase {
         assertThat(result.stats()).containsEntry("violations.I6.orphan-effect", 3L);
     }
 
+    /**
+     * Postgres sorts uuid as unsigned bytes, Java's UUID.compareTo as signed longs. An event id with the
+     * top bit set, next to an orphan just below it in database order, is matched only if the merge
+     * uses the database's order.
+     */
+    @Test
+    void eventIdsWithTheTopBitSetAreMatchedInDatabaseOrder() {
+        String high = "ffffffff-0000-7000-8000-000000000001";
+        String below = "7fffffff-ffff-7fff-bfff-ffffffffffff";
+        String event = "(SELECT event_id FROM ledger.outbox WHERE transfer_id = '" + transfer1 + "')";
+        ScratchLedger.corrupt("UPDATE downstream.inbox SET event_id = '" + high + "' WHERE event_id = " + event);
+        ScratchLedger.corrupt("UPDATE downstream.account_activity SET event_id = '" + high + "' WHERE event_id = "
+                + event);
+        ScratchLedger.corrupt("UPDATE ledger.outbox SET event_id = '" + high + "', payload = payload || "
+                + "jsonb_build_object('eventId', '" + high + "') WHERE transfer_id = '" + transfer1 + "'");
+        ScratchLedger.corrupt("INSERT INTO downstream.inbox (consumer, event_id, topic, partition, kafka_offset) "
+                + "VALUES ('ledgerline-downstream', '" + below + "', 't', 0, 99)");
+
+        CheckResult result = failing("I6.inbox-orphan");
+
+        assertThat(I6EventMerge.POSTGRES_ORDER.compare(UUID.fromString(below), UUID.fromString(high))).isNegative();
+        assertThat(UUID.fromString(below).compareTo(UUID.fromString(high))).isPositive();
+        assertThat(result.stats()).containsEntry("violations.I6.inbox-orphan", 1L);
+        assertThat(result.violations()).isEqualTo(1);
+        assertThat(result.examples()).containsExactly(new Violation("I6.inbox-orphan", below));
+    }
+
     @Test
     void failsWhenTheEffectsAreNotTheDebitAndCredit() {
         ScratchLedger.corrupt("UPDATE downstream.account_activity SET signed_amount = -signed_amount "
