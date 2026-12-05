@@ -29,7 +29,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.testcontainers.containers.GenericContainer;
 
 /**
- * Items 1 to 7 of the S3-1 checklist on one full topology. The tests run in order and share it;
+ * The harness readiness checks, items 1 to 7, on one full topology. The tests run in order and share it;
  * every one ends with the system drained and every invariant holding, so the next starts clean.
  * Each measurement is printed as a RESULT line.
  */
