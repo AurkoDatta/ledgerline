@@ -73,7 +73,7 @@ final class TopologyFixture {
         return topology.count("SELECT count(*) FROM downstream.account_activity");
     }
 
-    /** One measurement line; the card report and harness-checks.md are built from these. */
+    /** One measurement line, printed so a run's figures can be collected from the test output. */
     static void result(String item, String format, Object... args) {
         System.out.println("RESULT|" + item + "|" + format.formatted(args));
     }
