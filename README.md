@@ -8,7 +8,7 @@ License: MIT, see [LICENSE](LICENSE).
 
 ## Quickstart
 
-You need Docker (Docker Desktop on a Mac), about 2 GiB of memory for Docker (3 GiB with the dashboard), and a free port 8080. No JDK is needed to run it. If you ran an earlier version of this stack, remove its volumes first with `docker compose down -v`: a Stage 1 database has transfers with no outbox rows, and the checker would report those as lost events. From a clone of this repository:
+You need Docker (Docker Desktop on a Mac), at least 3 GiB of memory for Docker (4 GiB with the dashboard), and a free port 8080. No JDK is needed to run it. If you ran an earlier version of this stack, remove its volumes first with `docker compose down -v`: a Stage 1 database has transfers with no outbox rows, and the checker would report those as lost events. From a clone of this repository:
 
 ```sh
 docker compose up --build -d --wait
@@ -221,7 +221,7 @@ We do not claim:
 
 ## Memory
 
-Measured with `docker stats` on Docker Desktop for Mac (VM limit 7.75 GiB), with the dashboard profile on, after a 10,000-transfer burst and while a test client posted about 280 transfers a second for 340 seconds: the seven services used about 2.3 GiB at rest and 3.0 GiB at the highest sample under load. Grafana and Prometheus account for about 1 GiB of that, so the five core services (Postgres, Kafka, API, relay and consumer) stayed near 2 GiB. Kafka runs with a fixed 512 MiB heap. The load figure describes the measurement, not a throughput claim.
+Measured with `docker stats` on Docker Desktop for Mac (VM limit 7.75 GiB), with the dashboard profile on, after a 10,000-transfer burst and while a test client posted about 280 transfers a second for 340 seconds: the seven services used about 2.3 GiB at rest and 3.0 GiB at the highest sample under load. Grafana and Prometheus account for about 1 GiB of that, so the five core services (Postgres, Kafka, API, relay and consumer) used about 1.5 GiB at rest and about 2.2 GiB at their peaks under load. Kafka runs with a fixed 512 MiB heap. The load figure describes the measurement, not a throughput claim.
 
 ## Prior work we measured the design against
 
