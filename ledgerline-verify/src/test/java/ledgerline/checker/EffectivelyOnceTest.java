@@ -317,4 +317,40 @@ class EffectivelyOnceTest extends CheckerTestBase {
             throw new IllegalStateException(e);
         }
     }
+
+    @Test
+    void failsWhenAPayloadFieldIsMissing() {
+        for (String field : List.of("transferId", "debitAccountId", "creditAccountId", "currency", "eventId")) {
+            ScratchLedger.reset();
+            seedAndDeliver();
+            ScratchLedger.corrupt("UPDATE ledger.outbox SET payload = payload - '" + field
+                    + "' WHERE transfer_id = '" + transfer1 + "'");
+            failing("I6.outbox-content");
+        }
+    }
+
+    @Test
+    void failsWhenThePayloadAmountIsNotAnInteger() {
+        for (String replacement : List.of("to_jsonb(t.amount::text)", "to_jsonb(t.amount::numeric(20,1))")) {
+            ScratchLedger.reset();
+            seedAndDeliver();
+            ScratchLedger.corrupt("UPDATE ledger.outbox o SET payload = jsonb_set(o.payload, '{amount}', "
+                    + replacement + ") FROM ledger.transfer t WHERE t.id = o.transfer_id AND t.id = '"
+                    + transfer1 + "'");
+            failing("I6.outbox-content");
+        }
+    }
+
+    @Test
+    void passesWhenTheTwoEffectRowsAreInCreditThenDebitOrder() {
+        ScratchLedger.corrupt("WITH moved AS (DELETE FROM downstream.account_activity WHERE id = "
+                + "(SELECT min(id) FROM downstream.account_activity WHERE transfer_id = '" + transfer1 + "') "
+                + "RETURNING event_id, transfer_id, account_id, signed_amount, posted_at) "
+                + "INSERT INTO downstream.account_activity (event_id, transfer_id, account_id, signed_amount, posted_at) "
+                + "SELECT event_id, transfer_id, account_id, signed_amount, posted_at FROM moved");
+
+        CheckResult result = i6();
+
+        assertThat(result.status()).as(result.stats().toString()).isEqualTo(Status.PASS);
+    }
 }
