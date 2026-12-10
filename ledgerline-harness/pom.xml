@@ -19,6 +19,7 @@
         <harness.checks.skip>true</harness.checks.skip>
         <harness.it.argLine/>
         <checker.scale.heap>2g</checker.scale.heap>
+        <exec.mainClass>ledgerline.harness.run.HarnessMain</exec.mainClass>
     </properties>
 
     <profiles>
@@ -157,7 +158,7 @@
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.7.0</version>
                 <configuration>
-                    <mainClass>ledgerline.harness.run.HarnessMain</mainClass>
+                    <mainClass>${exec.mainClass}</mainClass>
                 </configuration>
             </plugin>
         </plugins>
