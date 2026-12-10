@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledgerline results</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="head"><div>
+ <span><b>Ledgerline</b> · Stage 3 results · <a href="https://github.com/AurkoDatta/ledgerline">Repository</a></span>
+ <span>Generated <span id="generated" class="pending">–</span> · results commit <code id="commit">–</code></span>
+</div></header>
+<nav class="strip" aria-label="Contents"><ul>
+ <li data-section="runs"><a href="#runs">Runs</a></li>
+ <li data-section="faults"><a href="#faults">Faults applied</a></li>
+ <li data-section="ops"><a href="#ops">Client operations</a></li>
+ <li data-section="keys"><a href="#keys">Indefinite keys</a></li>
+ <li data-section="mutations"><a href="#mutations">Mutation runs</a></li>
+ <li data-section="bench"><a href="#bench">Benchmark</a></li>
+ <li data-section="claims"><a href="#claims">What we don't claim</a></li>
+</ul></nav>
+<div class="grid">
+ <nav aria-label="Contents"><ol class="notes">
+  <li data-section="runs" data-n="1"><a href="#runs">Runs</a></li>
+  <li data-section="faults" data-n="2"><a href="#faults">Faults applied, by kind</a></li>
+  <li data-section="ops" data-n="3"><a href="#ops">Client operations</a></li>
+  <li data-section="keys" data-n="4"><a href="#keys">Indefinite keys</a></li>
+  <li data-section="mutations" data-n="5"><a href="#mutations">Mutation runs</a></li>
+  <li data-section="bench" data-n="6"><a href="#bench">Benchmark</a></li>
+  <li data-section="claims" data-n="7"><a href="#claims">What we don't claim</a></li>
+ </ol></nav>
+ <main>
+  <h1>Fault-injection results</h1>
+  <p class="sub">A double-entry ledger, run under seeded faults and checked against its invariants after every run.</p>
+  <section class="findings" aria-labelledby="findings">
+   <h2 id="findings">Findings</h2>
+   <p class="opinion" id="opinion"><span class="pending">–</span></p>
+   <p class="basis" id="basis"></p>
+   <noscript><p class="basis">This page needs JavaScript to show the figures. The README has the same results table.</p></noscript>
+  </section>
+
+  <section data-section="runs" aria-labelledby="runs">
+   <h2 id="runs"><span class="n">1</span>Runs</h2>
+   <table class="kpis"><caption>Seeded runs by outcome</caption>
+    <thead><tr><th scope="col">Outcome</th><th scope="col">Runs</th></tr></thead>
+    <tbody id="counts"><tr><td>Passed</td><td class="fig pending">–</td></tr><tr><td>Failed</td><td class="fig pending">–</td></tr><tr><td>Inconclusive</td><td class="fig pending">–</td></tr><tr class="total"><td>Total seeded runs</td><td class="fig pending">–</td></tr></tbody>
+   </table>
+   <p class="lede" style="margin-top:28px">Each run is replayable from its seed. Failed and inconclusive runs are listed first.</p>
+   <table class="stack runs"><caption>Seeded runs</caption>
+    <colgroup><col class="c-run"><col class="c-outcome"><col class="c-faults"><col class="c-transfers"><col class="c-indefinite"><col class="c-violations"></colgroup>
+    <thead><tr><th scope="col">Run</th><th scope="col" class="l">Outcome</th><th scope="col">Faults</th><th scope="col">Transfers</th><th scope="col">Indefinite</th><th scope="col">Violations</th></tr></thead>
+    <tbody id="run-rows"></tbody>
+   </table>
+   <details class="runs-more" id="more" hidden><summary id="more-summary"></summary>
+    <table class="stack runs"><caption>Remaining passing runs</caption>
+    <colgroup><col class="c-run"><col class="c-outcome"><col class="c-faults"><col class="c-transfers"><col class="c-indefinite"><col class="c-violations"></colgroup>
+     <thead><tr><th scope="col">Run</th><th scope="col" class="l">Outcome</th><th scope="col">Faults</th><th scope="col">Transfers</th><th scope="col">Indefinite</th><th scope="col">Violations</th></tr></thead>
+     <tbody id="more-rows"></tbody>
+    </table>
+   </details>
+  </section>
+
+  <section data-section="faults" aria-labelledby="faults">
+   <h2 id="faults"><span class="n">2</span>Faults applied, by kind</h2>
+   <p class="lede">Each run draws its faults from this menu with its seed. At most one process fault and one network fault are active at a time.</p>
+   <table class="stack"><caption>Faults applied across passing, failed and inconclusive runs</caption>
+    <thead><tr><th scope="col">Fault</th><th scope="col">Applied</th><th scope="col" class="l">What it does</th></tr></thead>
+    <tbody id="fault-rows"></tbody>
+   </table>
+  </section>
+
+  <section data-section="ops" aria-labelledby="ops">
+   <h2 id="ops"><span class="n">3</span>Client operations</h2>
+   <p class="lede">Each request is classified the way Jepsen does: ok, failed, or indefinite, when the client cannot know whether it applied.</p>
+   <table class="kpis"><caption>Client operations by outcome across seeded runs</caption>
+    <thead><tr><th scope="col">Outcome</th><th scope="col">Requests</th></tr></thead>
+    <tbody id="op-rows"></tbody>
+   </table>
+  </section>
+
+  <section data-section="keys" aria-labelledby="keys">
+   <h2 id="keys"><span class="n">4</span>Indefinite keys</h2>
+   <p class="lede" id="keys-lead"></p>
+   <table class="kpis"><caption>How indefinite keys resolved</caption>
+    <thead><tr><th scope="col">Resolution</th><th scope="col">Keys</th></tr></thead>
+    <tbody id="key-rows"></tbody>
+   </table>
+  </section>
+
+  <section data-section="mutations" aria-labelledby="mutations">
+   <h2 id="mutations"><span class="n">5</span>Mutation runs</h2>
+   <p class="lede">Builds with a safeguard deliberately removed, run under the same faults. The checker should catch every one. These runs are never counted in the findings above.</p>
+   <p class="note-line" id="no-mutations" hidden>No mutation runs have been published yet.</p>
+   <table class="stack" id="mutation-table"><caption>Mutation runs</caption>
+    <thead><tr><th scope="col">Mutation</th><th scope="col">Caught</th><th scope="col" class="l">What it switches off</th></tr></thead>
+    <tbody id="mutation-rows"></tbody>
+   </table>
+  </section>
+
+  <section data-section="bench" aria-labelledby="bench">
+   <h2 id="bench"><span class="n">6</span>Benchmark</h2>
+   <p class="note-line" id="no-bench" hidden>The benchmark has not been recorded yet.</p>
+   <div id="bench-body">
+    <p class="lede">No faults during the benchmark. Measured with k6 against the local stack, on the same machine.</p>
+    <table class="kpis"><caption>Benchmark result</caption>
+     <tbody id="bench-result"><tr><td>Sustained rate</td><td class="fig pending">–</td></tr><tr><td>Client-side p99 at that rate</td><td class="fig pending">–</td></tr></tbody>
+    </table>
+    <p class="hw" id="hardware"></p>
+    <table class="stack" style="margin-top:22px"><caption>Benchmark steps</caption>
+     <thead><tr><th scope="col">Target rate</th><th scope="col">p99</th><th scope="col">Failed</th><th scope="col">Dropped</th></tr></thead>
+     <tbody id="step-rows"></tbody>
+    </table>
+   </div>
+  </section>
+
+  <section data-section="claims" aria-labelledby="claims">
+   <h2 id="claims"><span class="n">7</span>What we don't claim</h2>
+   <ul class="claims">
+    <li>Exactly-once delivery. Events can reach Kafka and the consumer more than once; the claim is effectively-once effects.</li>
+    <li>Clock-related faults, more than one region, or more than one Postgres node or Kafka broker.</li>
+    <li>Production readiness. Idempotency keys never expire, authentication is a single API key, and there is no rate limiting.</li>
+   </ul>
+   <p class="basis"><a href="https://github.com/AurkoDatta/ledgerline#what-we-claim-and-what-we-dont">The full list is in the README.</a></p>
+  </section>
+ </main>
+ <aside>
+  <div>
+  <h3>Tick marks</h3>
+  <p><svg class="tick" viewBox="0 0 10 10" style="vertical-align:baseline" aria-hidden="true"><path d="M1 5.5 4 8.5 9 1.5"/></svg> Agreed to the raw run files. Every underlined figure opens the file or folder it came from.</p>
+  </div>
+  <div>
+  <h3>Reproduce</h3>
+  <p>Any run replays from its seed: <code>scripts/harness.sh --replay results/runs/&lt;id&gt;</code></p>
+  </div>
+ </aside>
+</div>
+<footer class="foot"><div>
+ <span>Generated by <code>scripts/results.sh</code>, which reads every file under <code>results/</code> and writes <code>docs/data/results.json</code>, the only file this page reads. Nothing on this page is typed by hand.</span>
+ <span><a href="https://github.com/AurkoDatta/ledgerline">Repository</a></span>
+</div></footer>
+</body>
+</html>
