@@ -127,6 +127,15 @@ class ResultsMainTest {
     }
 
     @Test
+    void latencyBelowTenMillisecondsKeepsOneDecimal() throws IOException {
+        Path settings = repo.resolve("results/bench/20261206T090000Z/settings.json");
+        Files.writeString(settings,
+                Files.readString(settings).replace("\"sustainedP99Ms\": 12.5", "\"sustainedP99Ms\": 4"));
+        generate(FIXED);
+        assertThat(read("README.md")).contains("per second, p99 4.0 ms]");
+    }
+
+    @Test
     void theOptionalOffsetMutationGetsItsOwnRow() throws IOException {
         Path summary = repo.resolve("results/runs/20261205T103500Z-5/summary.json");
         Files.writeString(summary, Files.readString(summary).replace("\"skip-inbox\"", "\"commit-offset-first\""));

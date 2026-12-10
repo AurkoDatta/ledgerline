@@ -37,11 +37,19 @@ record ResultFile(String id, String path, JsonNode json) {
     }
 
     long number(String... names) {
+        return numeric(names).asLong();
+    }
+
+    double decimal(String... names) {
+        return numeric(names).asDouble();
+    }
+
+    private JsonNode numeric(String... names) {
         JsonNode node = field(names);
         if (!node.isNumber()) {
             throw new IllegalStateException(path + " field " + String.join(".", names) + " is not a number");
         }
-        return node.asLong();
+        return node;
     }
 
     /** The text of a field, or null when it holds JSON null. */

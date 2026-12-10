@@ -62,13 +62,19 @@ final class ReadmeBlock {
         return link("violations detected in " + count(d.detected()) + " of " + count(d.runs()));
     }
 
+    /** One decimal below 10 ms, whole numbers from 10 ms up: the same rule as the results page. */
+    private static String latency(double ms) {
+        double tenths = Math.round(ms * 10) / 10.0;
+        return tenths < 10 ? String.format(Locale.US, "%.1f", tenths) : count(Math.round(ms));
+    }
+
     /** The newest benchmark; older ones stay in the results page data. */
     private static String bench(List<ResultFile> bench) {
         if (bench.isEmpty()) {
             return "not measured";
         }
         ResultFile b = bench.getLast();
-        return "[" + count(b.number("sustainedTps")) + " per second, p99 " + b.field("sustainedP99Ms").asString()
+        return "[" + count(b.number("sustainedTps")) + " per second, p99 " + latency(b.decimal("sustainedP99Ms"))
                 + " ms](" + b.path() + ") on " + b.text("hardware") + "; Docker VM " + b.number("dockerVm", "cpus")
                 + " CPUs, " + b.number("dockerVm", "memoryGiB") + " GiB; API pool " + b.number("apiPool");
     }

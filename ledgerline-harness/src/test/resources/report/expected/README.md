@@ -12,7 +12,7 @@ Text above the block stays.
 | Indefinite keys: total, applied, not applied | [113, 86, 27](results/runs) |
 | Invariant violations | [2](results/runs) |
 | Mutation runs | [violations detected in 1 of 2](results/runs) |
-| Sustained transfers per second and client-side p99 | [500 per second, p99 12.5 ms](results/bench/20261206T090000Z/settings.json) on Apple M4 Pro, 24 GB; Docker VM 10 CPUs, 16 GiB; API pool 16 |
+| Sustained transfers per second and client-side p99 | [500 per second, p99 13 ms](results/bench/20261206T090000Z/settings.json) on Apple M4 Pro, 24 GB; Docker VM 10 CPUs, 16 GiB; API pool 16 |
 
 <details>
 <summary>Raw output of each run</summary>
