@@ -36,6 +36,12 @@ const MARKS = {
 };
 
 const count = (value) => (Number.isFinite(value) ? new Intl.NumberFormat('en-US').format(value) : NONE);
+// Same rule as the README row: one decimal below 10 ms, whole numbers from 10 ms up.
+const latency = (ms) => {
+  if (!Number.isFinite(ms)) return NONE;
+  const tenths = Math.round(ms * 10) / 10;
+  return `${tenths < 10 ? tenths.toFixed(1) : count(Math.round(ms))} ms`;
+};
 const runs = (n) => `${count(n)} ${n === 1 ? 'run' : 'runs'}`;
 const byId = (id) => document.getElementById(id);
 
@@ -239,7 +245,7 @@ function stepRow(step, sustained, folder) {
   return el('tr', {},
     el('td', { class: muted }, figure(`${count(step.tps)}/s`), ' ',
       isSustained ? mark('PASS', el('span', { class: 'reason' }, 'sustained')) : null),
-    el('td', { 'data-l': 'p99', class: muted }, figure(`${count(Math.round(step.p99Ms))} ms`)),
+    el('td', { 'data-l': 'p99', class: muted }, figure(latency(step.p99Ms))),
     el('td', { 'data-l': 'Failed', class: muted }, link(folder, `${(step.failedRate * 100).toFixed(2)}%`)),
     el('td', { 'data-l': 'Dropped', class: muted }, link(folder, count(step.droppedIterations))));
 }
@@ -253,7 +259,7 @@ function renderBench(data) {
   const result = (label, text) => el('tr', {}, el('td', {}, label), el('td', { class: 'fig' }, link(folder, text)));
   fill('bench-result',
     result('Sustained rate', `${count(bench.sustainedTps)} transfers/s`),
-    result('Client-side p99 at that rate', `${count(Math.round(bench.sustainedP99Ms))} ms`));
+    result('Client-side p99 at that rate', latency(bench.sustainedP99Ms)));
   fill('hardware', el('b', {}, bench.hardware), ' · ',
     link(folder, `Docker VM ${bench.dockerVm.cpus} CPUs, ${bench.dockerVm.memoryGiB} GiB`), ' · ',
     link(folder, `API connection pool ${bench.apiPool}`), ` · recorded ${bench.timestamp.slice(0, 10)}`);
