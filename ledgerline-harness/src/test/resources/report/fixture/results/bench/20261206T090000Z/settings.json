@@ -1,0 +1,33 @@
+{
+  "timestamp": "2026-12-06T09:00:00Z",
+  "gitCommit": "abc1234",
+  "hardware": "Apple M4 Pro, 24 GB",
+  "dockerVm": {
+    "cpus": 10,
+    "memoryGiB": 16
+  },
+  "apiPool": 16,
+  "k6Image": "grafana/k6:0.0.0-fixture",
+  "steps": [
+    {
+      "tps": 250,
+      "p99Ms": 8.1,
+      "failedRate": 0.0,
+      "droppedIterations": 0
+    },
+    {
+      "tps": 500,
+      "p99Ms": 12.5,
+      "failedRate": 0.0,
+      "droppedIterations": 0
+    },
+    {
+      "tps": 750,
+      "p99Ms": 140.0,
+      "failedRate": 0.02,
+      "droppedIterations": 31
+    }
+  ],
+  "sustainedTps": 500,
+  "sustainedP99Ms": 12.5
+}

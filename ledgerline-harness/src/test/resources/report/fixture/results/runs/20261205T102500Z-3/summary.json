@@ -1,0 +1,36 @@
+{
+  "runId": "20261205T102500Z-3",
+  "seed": 3,
+  "gitCommit": "abc1234",
+  "startedAt": "2026-12-05T10:25:00Z",
+  "durationMs": 187000,
+  "outcome": "INCONCLUSIVE",
+  "inconclusiveReason": "drain-timeout",
+  "mutation": null,
+  "mutationDetected": null,
+  "faults": {
+    "KILL": 1,
+    "PAUSE": 0,
+    "LATENCY": 0,
+    "TIMEOUT": 0,
+    "RESET_PEER": 0,
+    "DOWN": 0,
+    "DUPLICATE_BURST": 0,
+    "REORDER_BURST": 0
+  },
+  "ops": {
+    "invoked": 4100,
+    "ok": 4000,
+    "fail": 50,
+    "info": 50
+  },
+  "keys": {
+    "unsettled": 20,
+    "applied": 10,
+    "notApplied": 10
+  },
+  "transfers": 4000,
+  "violations": 0,
+  "failedInvariants": [],
+  "checkerMs": 4120
+}

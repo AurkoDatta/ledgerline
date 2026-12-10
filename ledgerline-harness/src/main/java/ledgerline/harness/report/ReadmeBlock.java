@@ -1,0 +1,94 @@
+package ledgerline.harness.report;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+
+/** The results table in the README, between two markers that are the only part rewritten. */
+final class ReadmeBlock {
+
+    private static final String BEGIN = "<!-- results:begin -->";
+    private static final String END = "<!-- results:end -->";
+    /** Totals come from many files, so they link to the directory that holds them all. */
+    private static final String RUNS = "results/runs";
+
+    private ReadmeBlock() {}
+
+    static String splice(String readme, String block) {
+        int begin = readme.indexOf(BEGIN);
+        int end = readme.indexOf(END);
+        if (begin < 0 || end < begin) {
+            throw new IllegalStateException(
+                    "README.md needs a line " + BEGIN + " followed later by a line " + END);
+        }
+        return readme.substring(0, begin + BEGIN.length()) + "\n" + block + readme.substring(end);
+    }
+
+    static String render(Results results, Totals totals) {
+        StringBuilder out = new StringBuilder("| Measure | Result |\n|---|---|\n");
+        row(out, "Runs (PASS / FAIL / INCONCLUSIVE)", link(
+                count(totals.passRuns()) + " / " + count(totals.failRuns()) + " / " + count(totals.inconclusiveRuns())));
+        row(out, "Transfers across PASS runs", link(count(totals.transfers())));
+        row(out, "Faults applied", link(totals.faultsByKind().entrySet().stream()
+                .map(e -> e.getKey() + " " + count(e.getValue()))
+                .collect(Collectors.joining(", "))));
+        row(out, "Client operations ok / fail / indefinite", link(count(totals.ops().get("ok")) + " / "
+                + count(totals.ops().get("fail")) + " / " + count(totals.ops().get("info"))));
+        row(out, "Indefinite keys: total, applied, not applied", link(count(totals.keys().get("unsettled")) + ", "
+                + count(totals.keys().get("applied")) + ", " + count(totals.keys().get("notApplied"))));
+        row(out, "Invariant violations", link(count(totals.violations())));
+        row(out, "Mutation runs", detection(totals.requiredMutations()));
+        Totals.Detection optional = totals.mutations().get(Totals.OPTIONAL_MUTATION);
+        if (optional != null) {
+            row(out, "Mutation runs, " + Totals.OPTIONAL_MUTATION, detection(optional));
+        }
+        row(out, "Sustained transfers per second and client-side p99", bench(results.bench()));
+        return out.append(runList(results.runs())).toString();
+    }
+
+    private static void row(StringBuilder out, String measure, String result) {
+        out.append("| ").append(measure).append(" | ").append(result).append(" |\n");
+    }
+
+    private static String link(String text) {
+        return "[" + text + "](" + RUNS + ")";
+    }
+
+    private static String count(long value) {
+        return String.format(Locale.US, "%,d", value);
+    }
+
+    private static String detection(Totals.Detection d) {
+        return link("violations detected in " + count(d.detected()) + " of " + count(d.runs()));
+    }
+
+    /** The newest benchmark; older ones stay in the results page data. */
+    private static String bench(List<ResultFile> bench) {
+        if (bench.isEmpty()) {
+            return "not measured";
+        }
+        ResultFile b = bench.getLast();
+        return "[" + count(b.number("sustainedTps")) + " per second, p99 " + b.field("sustainedP99Ms").asString()
+                + " ms](" + b.path() + ") on " + b.text("hardware") + "; Docker VM " + b.number("dockerVm", "cpus")
+                + " CPUs, " + b.number("dockerVm", "memoryGiB") + " GiB; API pool " + b.number("apiPool");
+    }
+
+    private static String runList(List<ResultFile> runs) {
+        if (runs.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder("\n<details>\n<summary>Raw output of each run</summary>\n\n");
+        for (ResultFile run : runs) {
+            out.append("- [").append(run.id()).append("](").append(run.path()).append("): ").append(run.text("outcome"));
+            if (run.text("inconclusiveReason") != null) {
+                out.append(" (").append(run.text("inconclusiveReason")).append(')');
+            }
+            if (run.text("mutation") != null) {
+                out.append(", mutation ").append(run.text("mutation")).append(", ")
+                        .append(run.field("mutationDetected").asBoolean(false) ? "detected" : "not detected");
+            }
+            out.append('\n');
+        }
+        return out.append("\n</details>\n").toString();
+    }
+}

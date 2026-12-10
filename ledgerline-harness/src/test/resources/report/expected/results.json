@@ -1,0 +1,257 @@
+{
+  "bench" : [ {
+    "apiPool" : 16,
+    "dockerVm" : {
+      "cpus" : 10,
+      "memoryGiB" : 16
+    },
+    "gitCommit" : "abc1234",
+    "hardware" : "Apple M4 Pro, 24 GB",
+    "k6Image" : "grafana/k6:0.0.0-fixture",
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/bench/20261206T090000Z/settings.json",
+    "steps" : [ {
+      "droppedIterations" : 0,
+      "failedRate" : 0.0,
+      "p99Ms" : 8.1,
+      "tps" : 250
+    }, {
+      "droppedIterations" : 0,
+      "failedRate" : 0.0,
+      "p99Ms" : 12.5,
+      "tps" : 500
+    }, {
+      "droppedIterations" : 31,
+      "failedRate" : 0.02,
+      "p99Ms" : 140.0,
+      "tps" : 750
+    } ],
+    "sustainedP99Ms" : 12.5,
+    "sustainedTps" : 500,
+    "timestamp" : "2026-12-06T09:00:00Z"
+  } ],
+  "faultsByKind" : {
+    "DOWN" : 1,
+    "DUPLICATE_BURST" : 1,
+    "KILL" : 4,
+    "LATENCY" : 3,
+    "PAUSE" : 1,
+    "REORDER_BURST" : 1,
+    "RESET_PEER" : 1,
+    "TIMEOUT" : 1
+  },
+  "generatedAt" : "2026-12-07T00:00:00Z",
+  "headline" : {
+    "failRuns" : 1,
+    "inconclusiveRuns" : 1,
+    "passRuns" : 1,
+    "transfers" : 15060,
+    "violations" : 2
+  },
+  "keys" : {
+    "applied" : 86,
+    "notApplied" : 27,
+    "unsettled" : 113
+  },
+  "mutation" : {
+    "byKind" : {
+      "skip-idempotency" : {
+        "detected" : 1,
+        "runs" : 1
+      },
+      "skip-inbox" : {
+        "detected" : 0,
+        "runs" : 1
+      }
+    },
+    "detected" : 1,
+    "runs" : 2
+  },
+  "ops" : {
+    "fail" : 151,
+    "info" : 177,
+    "invoked" : 28430,
+    "ok" : 28102
+  },
+  "resultsCommit" : "abc1234",
+  "runs" : [ {
+    "checkerMs" : 4120,
+    "durationMs" : 187000,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 1,
+      "KILL" : 2,
+      "LATENCY" : 1,
+      "PAUSE" : 1,
+      "REORDER_BURST" : 0,
+      "RESET_PEER" : 1,
+      "TIMEOUT" : 0
+    },
+    "gitCommit" : "abc1234",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 51,
+      "notApplied" : 12,
+      "unsettled" : 63
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261205T101500Z-1/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 41,
+      "info" : 87,
+      "invoked" : 15230,
+      "ok" : 15102
+    },
+    "outcome" : "PASS",
+    "runId" : "20261205T101500Z-1",
+    "seed" : 1,
+    "startedAt" : "2026-12-05T10:15:00Z",
+    "transfers" : 15060,
+    "violations" : 0
+  }, {
+    "checkerMs" : 4120,
+    "durationMs" : 187000,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 0,
+      "DUPLICATE_BURST" : 0,
+      "KILL" : 1,
+      "LATENCY" : 2,
+      "PAUSE" : 0,
+      "REORDER_BURST" : 1,
+      "RESET_PEER" : 0,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "abc1234",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 25,
+      "notApplied" : 5,
+      "unsettled" : 30
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261205T102000Z-2/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 60,
+      "info" : 40,
+      "invoked" : 9100,
+      "ok" : 9000
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261205T102000Z-2",
+    "seed" : 2,
+    "startedAt" : "2026-12-05T10:20:00Z",
+    "transfers" : 9000,
+    "violations" : 2
+  }, {
+    "checkerMs" : 4120,
+    "durationMs" : 187000,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 0,
+      "DUPLICATE_BURST" : 0,
+      "KILL" : 1,
+      "LATENCY" : 0,
+      "PAUSE" : 0,
+      "REORDER_BURST" : 0,
+      "RESET_PEER" : 0,
+      "TIMEOUT" : 0
+    },
+    "gitCommit" : "abc1234",
+    "inconclusiveReason" : "drain-timeout",
+    "keys" : {
+      "applied" : 10,
+      "notApplied" : 10,
+      "unsettled" : 20
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261205T102500Z-3/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 50,
+      "info" : 50,
+      "invoked" : 4100,
+      "ok" : 4000
+    },
+    "outcome" : "INCONCLUSIVE",
+    "runId" : "20261205T102500Z-3",
+    "seed" : 3,
+    "startedAt" : "2026-12-05T10:25:00Z",
+    "transfers" : 4000,
+    "violations" : 0
+  }, {
+    "checkerMs" : 4120,
+    "durationMs" : 187000,
+    "failedInvariants" : [ "I3-idempotency" ],
+    "faults" : {
+      "DOWN" : 0,
+      "DUPLICATE_BURST" : 0,
+      "KILL" : 1,
+      "LATENCY" : 0,
+      "PAUSE" : 1,
+      "REORDER_BURST" : 0,
+      "RESET_PEER" : 0,
+      "TIMEOUT" : 0
+    },
+    "gitCommit" : "abc1234",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 2,
+      "notApplied" : 1,
+      "unsettled" : 3
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261205T103000Z-4/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 5,
+      "info" : 5,
+      "invoked" : 5000,
+      "ok" : 4990
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261205T103000Z-4",
+    "seed" : 4,
+    "startedAt" : "2026-12-05T10:30:00Z",
+    "transfers" : 5100,
+    "violations" : 37
+  }, {
+    "checkerMs" : 4120,
+    "durationMs" : 187000,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 0,
+      "DUPLICATE_BURST" : 1,
+      "KILL" : 0,
+      "LATENCY" : 0,
+      "PAUSE" : 1,
+      "REORDER_BURST" : 0,
+      "RESET_PEER" : 0,
+      "TIMEOUT" : 0
+    },
+    "gitCommit" : "abc1234",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 1,
+      "notApplied" : 1,
+      "unsettled" : 2
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261205T103500Z-5/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : false,
+    "ops" : {
+      "fail" : 5,
+      "info" : 5,
+      "invoked" : 6000,
+      "ok" : 5990
+    },
+    "outcome" : "PASS",
+    "runId" : "20261205T103500Z-5",
+    "seed" : 5,
+    "startedAt" : "2026-12-05T10:35:00Z",
+    "transfers" : 5990,
+    "violations" : 0
+  } ]
+}
