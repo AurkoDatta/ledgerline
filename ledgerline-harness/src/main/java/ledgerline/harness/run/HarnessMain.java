@@ -1,42 +1,64 @@
 package ledgerline.harness.run;
 
 import java.io.PrintStream;
+import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import ledgerline.harness.run.HarnessOptions.UsageException;
+import ledgerline.harness.schedule.FaultKind;
 
 /** Command line entry point of the harness. */
 public final class HarnessMain {
 
     static final int OK = 0;
-    static final int NOT_BUILT = 1;
     static final int USAGE_ERROR = 2;
+    /** The image scripts/harness.sh builds from the repository's Dockerfile. */
+    static final String APP_IMAGE = "ledgerline:harness";
 
     static final String USAGE = """
             Usage: harness [--runs K] [--seed S] [--duration D] [--mutation M]
                    harness --replay results/runs/<id>
 
               --runs K        number of seeded runs, 1 to %d (default 1)
-              --seed S        64-bit run seed (default: picked at start and written to run.json)
+              --seed S        64-bit seed of the first run; run i uses S + i
+                              (default: picked at start and written to run.json)
               --duration D    fault window per run, seconds or minutes, 1s to 60m (default 120s)
               --mutation M    start the app with a mutation switch: skip-idempotency or skip-inbox
               --replay DIR    rerun one recorded run from its run.json; takes no other option
-              --help          print this text
+              --help, -h      print this text
+
+            Results go to results/runs/<utc-time>-<seed>/: run.json, faults.jsonl, history.jsonl.gz,
+            check.json and summary.json.
             """.formatted(HarnessOptions.MAX_RUNS);
 
     private HarnessMain() {
     }
 
-    public static void main(String[] args) {
-        int code = run(List.of(args), System.out, System.err);
-        if (code != OK) {
-            System.exit(code);
-        }
+    /** What a campaign needs from the outside world; tests replace it. */
+    interface Runs {
+        RunSettings settings(Duration window);
+
+        RunPlan replayPlan(Path runDir);
+
+        HarnessRun.Result execute(RunPlan plan, List<String> args);
     }
 
-    /** Parses the arguments and returns the process exit code. */
-    static int run(List<String> args, PrintStream out, PrintStream err) {
-        if (args.isEmpty() || args.equals(List.of("--help"))) {
+    /**
+     * Exits the JVM with the campaign's code. Under exec:java the plugin otherwise interrupts the
+     * threads Testcontainers leaves behind and reports their InterruptedExceptions as a build failure.
+     */
+    public static void main(String[] args) {
+        System.exit(run(List.of(args), System.out, System.err, new RealRuns()));
+    }
+
+    /** Parses the arguments, runs the campaign and returns the process exit code. */
+    static int run(List<String> args, PrintStream out, PrintStream err, Runs runs) {
+        if (args.isEmpty() || args.contains("--help") || args.contains("-h")) {
             out.print(USAGE);
             return OK;
         }
@@ -48,18 +70,75 @@ public final class HarnessMain {
             err.print(USAGE);
             return USAGE_ERROR;
         }
-        out.println("harness: " + describe(options));
-        err.println("harness: running is not built yet; the run phases arrive in a later change");
-        return NOT_BUILT;
+        for (RunPlan plan : plans(options, runs)) {
+            HarnessRun.Result result = runs.execute(plan, args);
+            RunOutcome o = result.outcome();
+            out.println("harness: run " + result.runId() + " " + o.outcome()
+                    + (o.inconclusiveReason() == null ? "" : " (" + o.inconclusiveReason() + ")")
+                    + " " + result.dir());
+        }
+        return OK;
     }
 
-    private static String describe(HarnessOptions o) {
-        if (o.isReplay()) {
-            return "replay of " + o.replay().orElseThrow();
+    private static List<RunPlan> plans(HarnessOptions options, Runs runs) {
+        if (options.isReplay()) {
+            return List.of(runs.replayPlan(options.replay().orElseThrow()));
         }
-        return "runs=" + o.runs()
-                + " seed=" + (o.seed().isPresent() ? Long.toString(o.seed().getAsLong()) : "(picked at start)")
-                + " duration=" + o.duration().toSeconds() + "s"
-                + " mutation=" + o.mutation().map(HarnessOptions.Mutation::flag).orElse("none");
+        RunSettings settings = runs.settings(options.duration());
+        long first = options.seed().isPresent() ? options.seed().getAsLong() : new SecureRandom().nextLong();
+        List<RunPlan> plans = new ArrayList<>();
+        for (int i = 0; i < options.runs(); i++) {
+            plans.add(RunPlan.fresh(first + i, settings, options.mutation(), EnumSet.allOf(FaultKind.class)));
+        }
+        return plans;
     }
+
+    /** run.json keeps paths relative to the repository root, so it holds nothing about this machine. */
+    static List<String> relativeArgs(List<String> args, Path repoRoot) {
+        List<String> out = new ArrayList<>(args);
+        for (int i = 0; i + 1 < out.size(); i++) {
+            if (out.get(i).equals("--replay")) {
+                Path path = Path.of(out.get(i + 1));
+                if (path.isAbsolute()) {
+                    out.set(i + 1, repoRoot.toAbsolutePath().relativize(path).toString());
+                }
+            }
+        }
+        return out;
+    }
+
+    /** The real campaign: finds the repository and asks Docker only when a run is actually requested. */
+    private static final class RealRuns implements Runs {
+        private Path repoRoot;
+        private HarnessRun harness;
+
+        private synchronized HarnessRun harness() {
+            if (harness == null) {
+                repoRoot = RunEnvironment.repoRoot(Path.of(""));
+                harness = new HarnessRun(CompletableFuture.completedFuture(APP_IMAGE), repoRoot,
+                        repoRoot.resolve("results").resolve("runs"));
+            }
+            return harness;
+        }
+
+        @Override
+        public RunSettings settings(Duration window) {
+            return RunSettings.defaults(window.toMillis(), RunEnvironment.dockerCpus(),
+                    RunEnvironment.dockerMemoryGiB());
+        }
+
+        @Override
+        public RunPlan replayPlan(Path runDir) {
+            harness();
+            Path dir = runDir.isAbsolute() ? runDir : repoRoot.resolve(runDir);
+            return RunJson.readPlan(dir.resolve("run.json"));
+        }
+
+        @Override
+        public HarnessRun.Result execute(RunPlan plan, List<String> args) {
+            HarnessRun h = harness();
+            return h.execute(plan, relativeArgs(args, repoRoot));
+        }
+    }
+
 }

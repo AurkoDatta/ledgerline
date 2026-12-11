@@ -23,6 +23,7 @@ import java.util.stream.Collectors;
 import javax.sql.DataSource;
 
 import com.github.dockerjava.api.DockerClient;
+import com.github.dockerjava.api.exception.NotModifiedException;
 import com.github.dockerjava.api.model.ContainerNetwork;
 import com.github.dockerjava.api.model.ExposedPort;
 import com.github.dockerjava.api.model.Ports;
@@ -170,7 +171,7 @@ public final class HarnessTopology implements AutoCloseable {
 
     /** Starts a killed or stopped container and waits until a real call through its path answers. */
     public void startAgain(Target target) {
-        docker.startContainerCmd(containerId(target)).exec();
+        startContainer(target);
         awaitReady(target);
     }
 
@@ -180,7 +181,7 @@ public final class HarnessTopology implements AutoCloseable {
      * down exits at boot; this keeps restarting it until the link is back.
      */
     public void startAgainRestartingIfExited(Target target) {
-        docker.startContainerCmd(containerId(target)).exec();
+        startContainer(target);
         awaitReadyRestartingIfExited(target);
     }
 
@@ -192,11 +193,23 @@ public final class HarnessTopology implements AutoCloseable {
             }
             if (!isRunning(target)) {
                 sleep(Duration.ofSeconds(1));
-                docker.startContainerCmd(containerId(target)).exec();
+                startContainer(target);
             }
             sleep(POLL);
         }
         throw new IllegalStateException(target.alias() + " not ready within " + READY_TIMEOUT);
+    }
+
+    /**
+     * docker start. A container that is already running counts as started: heal and a kill's end can
+     * both start the same container, and Docker answers the second with 304 Not Modified.
+     */
+    private void startContainer(Target target) {
+        try {
+            docker.startContainerCmd(containerId(target)).exec();
+        } catch (NotModifiedException alreadyStarted) {
+            // Someone else started it first; the caller waits for ready either way.
+        }
     }
 
     public void pause(Target target) {
@@ -234,6 +247,20 @@ public final class HarnessTopology implements AutoCloseable {
 
     public String containerId(Target target) {
         return target == Target.POSTGRES ? postgres.getContainerId() : apps.get(target).getContainerId();
+    }
+
+    /** The image id (sha256 digest of the image config) a container runs, by its name in {@link #containerIds()}. */
+    public String imageId(String containerName) {
+        String id = containerIds().get(containerName);
+        if (id == null) {
+            throw new IllegalArgumentException("no container " + containerName);
+        }
+        return docker.inspectContainerCmd(id).exec().getImageId();
+    }
+
+    /** An app role's /actuator/info body, such as its active mutation switches. */
+    public String info(Target target) {
+        return actuator(target, "/actuator/info");
     }
 
     /** Every container of the run by name, for memory sampling and image digests. */
@@ -406,20 +433,23 @@ public final class HarnessTopology implements AutoCloseable {
         if (target == Target.POSTGRES) {
             throw new IllegalArgumentException("postgres exports no metrics");
         }
+        return actuator(target, "/actuator/prometheus").lines()
+                .filter(line -> line.startsWith(name + " ") || line.startsWith(name + "{"))
+                .mapToDouble(line -> Double.parseDouble(line.substring(line.lastIndexOf(' ') + 1)))
+                .findFirst();
+    }
+
+    private String actuator(Target target, String path) {
         int port = target == Target.API ? mappedPort(Link.CLIENT_API) : currentHealthPort(target);
         try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build()) {
-            String body = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port
-                            + "/actuator/prometheus")).timeout(Duration.ofSeconds(5)).build(),
+            return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                            .timeout(Duration.ofSeconds(5)).build(),
                     HttpResponse.BodyHandlers.ofString()).body();
-            return body.lines()
-                    .filter(line -> line.startsWith(name + " ") || line.startsWith(name + "{"))
-                    .mapToDouble(line -> Double.parseDouble(line.substring(line.lastIndexOf(' ') + 1)))
-                    .findFirst();
         } catch (IOException e) {
-            throw new IllegalStateException("cannot read metrics of " + target.alias(), e);
+            throw new IllegalStateException("cannot read " + path + " of " + target.alias(), e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("interrupted reading metrics", e);
+            throw new IllegalStateException("interrupted reading " + path, e);
         }
     }
 
