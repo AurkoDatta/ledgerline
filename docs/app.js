@@ -321,4 +321,19 @@ async function load() {
   }
 }
 
+// Paper has no "Show all" control, so every run is opened for printing and closed again afterwards.
+// beforeprint can fire twice, hence the flag.
+const more = byId('more');
+let openedForPrint = false;
+addEventListener('beforeprint', () => {
+  if (more.open) return;
+  more.open = true;
+  openedForPrint = true;
+});
+addEventListener('afterprint', () => {
+  if (!openedForPrint) return;
+  more.open = false;
+  openedForPrint = false;
+});
+
 load();

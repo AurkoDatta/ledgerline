@@ -109,4 +109,12 @@ aside code{color:var(--ink)}
  #step-rows .out{flex-wrap:nowrap}
  #step-rows .out .reason{flex-basis:auto}
 }
-@media print{.strip,.notes,aside{display:none}.grid{display:block}}
+/* Stays below the dark-theme rules: browsers keep a dark system preference when printing. */
+@media print{
+ :root,:root:not([data-theme=light]),:root[data-theme=dark]{--page:#FFFFFF;--ink:#16181D;--ink-2:#4A505C;--rule:#D7DAE0;--bar:#9AA1AD;--tick:#1D7549;--fail:#B42318}
+ .strip,.notes,aside,summary{display:none}
+ .grid{display:block}
+ .bar{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ tr,table.kpis{break-inside:avoid}
+ h2,p.lede{break-after:avoid}
+}
