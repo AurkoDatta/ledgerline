@@ -15,6 +15,7 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.concurrent.Future;
 import java.util.function.LongSupplier;
@@ -186,6 +187,15 @@ public final class HarnessTopology implements AutoCloseable {
         docker.stopContainerCmd(containerId(target)).withTimeout(10).exec();
     }
 
+    /** True while the container's process runs, paused or not. False after a kill or stop. */
+    public boolean isRunning(Target target) {
+        return Boolean.TRUE.equals(docker.inspectContainerCmd(containerId(target)).exec().getState().getRunning());
+    }
+
+    public boolean isPaused(Target target) {
+        return Boolean.TRUE.equals(docker.inspectContainerCmd(containerId(target)).exec().getState().getPaused());
+    }
+
     /** The container's current address on the harness network. */
     public String networkIp(Target target) {
         Map<String, ContainerNetwork> networks = docker.inspectContainerCmd(containerId(target)).exec()
@@ -344,7 +354,7 @@ public final class HarnessTopology implements AutoCloseable {
         long deadline = System.nanoTime() + timeout.toNanos();
         while (System.nanoTime() < deadline) {
             try {
-                if (clientInFlight.getAsLong() == 0 && unpublished() == 0 && consumerLag() == 0) {
+                if (drainedNow(clientInFlight, this::unpublished, this::consumerLag)) {
                     return true;
                 }
             } catch (RuntimeException e) {
@@ -353,6 +363,39 @@ public final class HarnessTopology implements AutoCloseable {
             sleep(Duration.ofMillis(250));
         }
         return false;
+    }
+
+    /**
+     * One drain check. The three legs are read in order and stop at the first non-zero one, so
+     * while the client still has requests in flight the database and Kafka are not asked.
+     */
+    static boolean drainedNow(LongSupplier clientInFlight, LongSupplier unpublished, LongSupplier lag) {
+        return clientInFlight.getAsLong() == 0 && unpublished.getAsLong() == 0 && lag.getAsLong() == 0;
+    }
+
+    /**
+     * A value from an app role's /actuator/prometheus, such as a counter, read through the health
+     * port Docker gives the container now. Empty when the metric is not exported.
+     */
+    public OptionalDouble metric(Target target, String name) {
+        if (target == Target.POSTGRES) {
+            throw new IllegalArgumentException("postgres exports no metrics");
+        }
+        int port = target == Target.API ? mappedPort(Link.CLIENT_API) : currentHealthPort(target);
+        try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build()) {
+            String body = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port
+                            + "/actuator/prometheus")).timeout(Duration.ofSeconds(5)).build(),
+                    HttpResponse.BodyHandlers.ofString()).body();
+            return body.lines()
+                    .filter(line -> line.startsWith(name + " ") || line.startsWith(name + "{"))
+                    .mapToDouble(line -> Double.parseDouble(line.substring(line.lastIndexOf(' ') + 1)))
+                    .findFirst();
+        } catch (IOException e) {
+            throw new IllegalStateException("cannot read metrics of " + target.alias(), e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted reading metrics", e);
+        }
     }
 
     public Admin admin() {
