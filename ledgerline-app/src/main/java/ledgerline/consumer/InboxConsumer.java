@@ -44,13 +44,20 @@ public class InboxConsumer implements SmartLifecycle {
     private final BatchApplier applier;
     private final MeterRegistry meters;
     private final Counter duplicatesSkipped;
+    private final boolean commitOffsetFirst;
 
     private volatile boolean running;
     private volatile Consumer<String, byte[]> consumer;
     private Thread worker;
 
+    /**
+     * @param commitOffsetFirst the commit-offset-first mutation: commit offsets before the database
+     *                          transaction, so a crash between the two loses the batch (I6 must notice)
+     */
     public InboxConsumer(Supplier<Consumer<String, byte[]>> consumers, TopicCheck topic,
-                         TransactionTemplate transactions, BatchApplier applier, MeterRegistry meters) {
+                         TransactionTemplate transactions, BatchApplier applier, MeterRegistry meters,
+                         boolean commitOffsetFirst) {
+        this.commitOffsetFirst = commitOffsetFirst;
         this.consumers = consumers;
         this.topic = topic;
         this.transactions = transactions;
@@ -134,6 +141,9 @@ public class InboxConsumer implements SmartLifecycle {
                 if (records.isEmpty()) {
                     continue;
                 }
+                if (commitOffsetFirst) {
+                    commitOffsets(c, records);
+                }
                 if (!applyBatch(records)) {
                     seekToBatchStart(c, records);
                     if (!sleep(backoff)) {
@@ -143,7 +153,9 @@ public class InboxConsumer implements SmartLifecycle {
                     continue;
                 }
                 backoff = MIN_BACKOFF;
-                commitOffsets(c, records);
+                if (!commitOffsetFirst) {
+                    commitOffsets(c, records);
+                }
             }
         } finally {
             consumer = null;
@@ -181,13 +193,13 @@ public class InboxConsumer implements SmartLifecycle {
                     duplicates++;
                 }
             }
-            return true;
         } catch (RuntimeException e) {
+            // Counted only for a pass that finishes: after a seek back the same records come round again.
             log.warn("Record-by-record retry stopped, seeking back: {}", e.toString());
             return false;
-        } finally {
-            duplicatesSkipped.increment(duplicates);
         }
+        duplicatesSkipped.increment(duplicates);
+        return true;
     }
 
     /** Returns false for a duplicate. Throws on a transient error. */

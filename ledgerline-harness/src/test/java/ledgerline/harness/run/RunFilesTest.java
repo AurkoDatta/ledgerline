@@ -113,6 +113,12 @@ class RunFilesTest {
         assertThat(RunOutcome.mutationDetected(Optional.of(Mutation.SKIP_INBOX), Optional.of(otherI6))).isFalse();
         assertThat(RunOutcome.mutationDetected(Optional.of(Mutation.SKIP_IDEMPOTENCY), Optional.of(duplicateTransfers)))
                 .isTrue();
+        assertThat(RunOutcome.mutationDetected(Optional.of(Mutation.COMMIT_OFFSET_FIRST),
+                Optional.of(reportWith("I6-effectively-once", "I6.effect-missing")))).isTrue();
+        assertThat(RunOutcome.mutationDetected(Optional.of(Mutation.COMMIT_OFFSET_FIRST),
+                Optional.of(reportWith("I6-effectively-once", "I6.inbox-missing")))).isTrue();
+        assertThat(RunOutcome.mutationDetected(Optional.of(Mutation.COMMIT_OFFSET_FIRST), Optional.of(duplicateEffect)))
+                .isFalse();
         assertThat(RunOutcome.mutationDetected(Optional.empty(), Optional.of(duplicateEffect))).isNull();
         assertThat(RunOutcome.mutationDetected(Optional.of(Mutation.SKIP_INBOX), Optional.empty())).isNull();
     }

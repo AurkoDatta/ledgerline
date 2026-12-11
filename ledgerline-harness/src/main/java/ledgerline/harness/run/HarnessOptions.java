@@ -32,7 +32,9 @@ public record HarnessOptions(int runs, OptionalLong seed, Duration duration, Opt
     /** The mutation switches a run may turn on, by their property names. */
     public enum Mutation {
         SKIP_IDEMPOTENCY("skip-idempotency"),
-        SKIP_INBOX("skip-inbox");
+        SKIP_INBOX("skip-inbox"),
+        /** Optional: offsets committed before the database transaction, caught only when a kill lands in between. */
+        COMMIT_OFFSET_FIRST("commit-offset-first");
 
         private final String flag;
 

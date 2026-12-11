@@ -66,8 +66,8 @@ class BatchApplier {
      * duplicate.
      */
     boolean deadLetter(ConsumerRecord<String, byte[]> record, String reason) {
-        Optional<UUID> headerId = headerEventId(record);
-        if (headerId.isPresent() && !firstDelivery(headerId.get(), record)) {
+        Optional<UUID> eventId = headerEventId(record).or(() -> payloadEventId(record));
+        if (eventId.isPresent() && !firstDelivery(eventId.get(), record)) {
             return false;
         }
         downstream.deadLetter(record.topic(), record.partition(), record.offset(), record.value(), reason);
@@ -80,6 +80,19 @@ class BatchApplier {
             return true;
         }
         return downstream.insertInbox(GROUP_ID, eventId, record.topic(), record.partition(), record.offset());
+    }
+
+    /**
+     * The eventId of a payload that parses, for a record the database refused that came without the
+     * event-id header: its inbox row then makes a redelivery a duplicate rather than a second dead letter.
+     */
+    private Optional<UUID> payloadEventId(ConsumerRecord<String, byte[]> record) {
+        try {
+            return Optional.of(TransferPostedEvent.parse(json, record.value() == null
+                    ? null : new String(record.value(), StandardCharsets.UTF_8)).eventId());
+        } catch (InvalidEventException e) {
+            return Optional.empty();
+        }
     }
 
     private static Optional<UUID> headerEventId(ConsumerRecord<String, byte[]> record) {

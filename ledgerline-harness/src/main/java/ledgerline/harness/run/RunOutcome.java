@@ -75,6 +75,7 @@ public record RunOutcome(Outcome outcome, String inconclusiveReason) {
         return switch (mutation.get()) {
             case SKIP_IDEMPOTENCY -> fired(r, "I3", "I3.duplicate-transfers") || fired(r, "I3", "I3.history-mismatch");
             case SKIP_INBOX -> fired(r, "I6", "I6.effect-duplicate");
+            case COMMIT_OFFSET_FIRST -> fired(r, "I6", "I6.effect-missing") || fired(r, "I6", "I6.inbox-missing");
         };
     }
 
