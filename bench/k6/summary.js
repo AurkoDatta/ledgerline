@@ -1,6 +1,8 @@
 // Turns a k6 end-of-test summary into settings.json. Pure, so node can test it.
 
 const MAX_FAILED_RATE = 0.001;
+// k6 can lose the final tick or two of a step to timer jitter without counting them as dropped.
+const MAX_SHORT_SHARE = 0.001;
 
 export const stepName = (tps) => `rate_${tps}`;
 
@@ -13,6 +15,16 @@ export function parseSteps(text) {
   return steps;
 }
 
+export function parseSeconds(text) {
+  const seconds = Number(text);
+  if (!Number.isInteger(seconds) || seconds <= 0) {
+    throw new Error(`the step length must be whole seconds, got "${text}"`);
+  }
+  return seconds;
+}
+
+const ranFullLength = (requests, scheduled) => requests >= scheduled - Math.floor(scheduled * MAX_SHORT_SHARE);
+
 function value(data, metric, tps, name) {
   const key = `${metric}{scenario:${stepName(tps)}}`;
   const found = data.metrics[key]?.values?.[name];
@@ -22,7 +34,7 @@ function value(data, metric, tps, name) {
   return found;
 }
 
-export function settings(data, facts, steps) {
+export function settings(data, facts, steps, stepSeconds) {
   const measured = steps.map((tps) => ({
     step: {
       tps,
@@ -32,9 +44,11 @@ export function settings(data, facts, steps) {
     },
     requests: value(data, 'http_reqs', tps, 'count'),
   }));
-  // Sustained: the highest step with an error rate below 0.1% and no dropped iterations.
+  // Sustained: the highest step that ran its full length, with an error rate below 0.1% and no dropped
+  // iterations. A step that was cut short sends fewer requests and so never counts.
   const sustained = measured
-    .filter(({ step, requests }) => requests > 0 && step.failedRate < MAX_FAILED_RATE && step.droppedIterations === 0)
+    .filter(({ step, requests }) => ranFullLength(requests, step.tps * stepSeconds)
+      && step.failedRate < MAX_FAILED_RATE && step.droppedIterations === 0)
     .map(({ step }) => step)
     .at(-1);
   // Keys in alphabetical order, like every other result file.
