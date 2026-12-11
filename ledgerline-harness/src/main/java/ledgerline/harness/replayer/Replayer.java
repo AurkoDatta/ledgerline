@@ -24,7 +24,8 @@ import org.apache.kafka.common.serialization.ByteArraySerializer;
 /**
  * Re-produces records that are already on a topic, duplicated or shuffled, keeping key, value and
  * headers byte for byte. It reads with {@code assign()}, so it joins no group and commits nothing.
- * Not thread-safe.
+ * Bursts on one replayer run one at a time, because its Kafka consumer allows a single thread and the
+ * run loop may start two bursts that overlap.
  */
 public final class Replayer implements AutoCloseable {
 
@@ -54,7 +55,7 @@ public final class Replayer implements AutoCloseable {
     }
 
     /** Re-produces count sampled, already-published records, each twice in a row. */
-    public BurstResult duplicateBurst(long seed, int count) {
+    public synchronized BurstResult duplicateBurst(long seed, int count) {
         List<ConsumerRecord<byte[], byte[]>> sample = sample(new SplittableRandom(seed), count);
         List<ConsumerRecord<byte[], byte[]>> twice = new ArrayList<>(sample.size() * 2);
         for (ConsumerRecord<byte[], byte[]> record : sample) {
@@ -66,7 +67,7 @@ public final class Replayer implements AutoCloseable {
     }
 
     /** Re-produces count sampled records in a seeded shuffled order. */
-    public BurstResult reorderBurst(long seed, int count) {
+    public synchronized BurstResult reorderBurst(long seed, int count) {
         SplittableRandom random = new SplittableRandom(seed);
         List<ConsumerRecord<byte[], byte[]>> sample = new ArrayList<>(sample(random, count));
         for (int i = sample.size() - 1; i > 0; i--) {
@@ -80,7 +81,7 @@ public final class Replayer implements AutoCloseable {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
         try {
             producer.close(Duration.ofSeconds(15));
         } finally {

@@ -10,6 +10,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.NewTopic;
@@ -74,6 +78,34 @@ class ReplayerIT {
             assertThat(originals.stream().map(Copy::of).toList()).containsAll(copies);
         }
         assertThat(added).extracting(ReplayerIT::eventId).containsOnly(result.eventIds().toArray(UUID[]::new));
+    }
+
+    @Test
+    void twoBurstsAtOnceOnOneReplayerBothComplete() throws Exception {
+        String topic = topicWith(ids(100));
+        List<ConsumerRecord<byte[], byte[]>> originals = readAll(topic);
+        CountDownLatch go = new CountDownLatch(1);
+
+        BurstResult duplicate;
+        BurstResult reorder;
+        try (Replayer replayer = new Replayer(KAFKA.getBootstrapServers(), topic);
+             ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            Future<BurstResult> first = pool.submit(() -> {
+                go.await();
+                return replayer.duplicateBurst(11, 20);
+            });
+            Future<BurstResult> second = pool.submit(() -> {
+                go.await();
+                return replayer.reorderBurst(12, 30);
+            });
+            go.countDown();
+            duplicate = first.get(60, TimeUnit.SECONDS);
+            reorder = second.get(60, TimeUnit.SECONDS);
+        }
+
+        assertThat(duplicate.produced()).isEqualTo(40);
+        assertThat(reorder.produced()).isEqualTo(30);
+        assertThat(added(topic, originals)).hasSize(70);
     }
 
     @Test
