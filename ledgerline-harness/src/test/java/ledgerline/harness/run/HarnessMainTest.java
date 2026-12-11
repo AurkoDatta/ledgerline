@@ -8,7 +8,9 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import ledgerline.harness.run.HarnessOptions.Mutation;
 import ledgerline.harness.run.HarnessOptions.UsageException;
@@ -45,11 +47,46 @@ class HarnessMainTest {
     }
 
     @Test
-    void validOptionsAreEchoedAndReportedAsNotBuiltYet() {
+    void validOptionsRunOneSeededPlanPerRunWithConsecutiveSeeds() {
         assertThat(run("--runs", "3", "--seed", "42", "--duration", "30s", "--mutation", "skip-inbox"))
-                .isEqualTo(HarnessMain.NOT_BUILT);
-        assertThat(out()).isEqualTo("harness: runs=3 seed=42 duration=30s mutation=skip-inbox\n");
-        assertThat(err()).contains("not built yet");
+                .isEqualTo(HarnessMain.OK);
+
+        assertThat(runs.plans).extracting(RunPlan::seed).containsExactly(42L, 43L, 44L);
+        assertThat(runs.plans).allSatisfy(p -> {
+            assertThat(p.settings().durationMs()).isEqualTo(30_000);
+            assertThat(p.mutation()).contains(Mutation.SKIP_INBOX);
+            assertThat(p.schedule()).allSatisfy(e -> assertThat(e.atMs() + e.durationMs()).isLessThanOrEqualTo(30_000));
+        });
+        assertThat(runs.plans.get(0).workloadSeed()).isNotEqualTo(runs.plans.get(1).workloadSeed());
+        assertThat(out()).isEqualTo("harness: run r-42 PASS results/runs/r-42\n"
+                + "harness: run r-43 PASS results/runs/r-43\n"
+                + "harness: run r-44 PASS results/runs/r-44\n");
+    }
+
+    @Test
+    void aReplayRunsTheRecordedPlanOnce() {
+        assertThat(run("--replay", "results/runs/x")).isEqualTo(HarnessMain.OK);
+
+        assertThat(runs.plans).containsExactly(FakeRuns.RECORDED);
+        assertThat(runs.replayedFrom).containsExactly(Path.of("results/runs/x"));
+    }
+
+    @Test
+    void helpAnywhereAndShortHelpPrintUsage() {
+        assertThat(run("--runs", "5", "--help")).isEqualTo(HarnessMain.OK);
+        assertThat(run("-h")).isEqualTo(HarnessMain.OK);
+        assertThat(out()).isEqualTo(HarnessMain.USAGE + HarnessMain.USAGE);
+        assertThat(runs.plans).isEmpty();
+    }
+
+    @Test
+    void replayPathsAreRecordedRelativeToTheRepository() {
+        Path repo = Path.of("/work/ledgerline");
+
+        assertThat(HarnessMain.relativeArgs(List.of("--replay", "/work/ledgerline/results/runs/x"), repo))
+                .containsExactly("--replay", "results/runs/x");
+        assertThat(HarnessMain.relativeArgs(List.of("--replay", "results/runs/x"), repo))
+                .containsExactly("--replay", "results/runs/x");
     }
 
     @Test
@@ -98,6 +135,10 @@ class HarnessMainTest {
             "--runs                                | --runs needs a value",
             "--runs,1,--runs,2                     | --runs given more than once",
             "--verbose,yes                         | unknown option '--verbose'",
+            "--runs=5                              | unknown option '--runs=5'",
+            "foo                                   | unknown option 'foo'",
+            "--runs,+5                             | --runs must be a whole number",
+            "--runs,007                            | --runs must be a whole number",
             "--replay,results/runs/x,--seed,1      | --replay takes everything from the recorded run",
             "--replay,results/runs/x,--mutation,skip-inbox | --replay takes everything from the recorded run"})
     void rejects(String args, String message) {
@@ -115,9 +156,38 @@ class HarnessMainTest {
                 .isBetween(HarnessOptions.MIN_DURATION, HarnessOptions.MAX_DURATION);
     }
 
+    private final FakeRuns runs = new FakeRuns();
+
     private int run(String... args) {
         return HarnessMain.run(List.of(args), new PrintStream(out, true, StandardCharsets.UTF_8),
-                new PrintStream(err, true, StandardCharsets.UTF_8));
+                new PrintStream(err, true, StandardCharsets.UTF_8), runs);
+    }
+
+    /** Records plans instead of starting containers. */
+    private static final class FakeRuns implements HarnessMain.Runs {
+        static final RunPlan RECORDED = new RunPlan(7, 8, 9,
+                new RunSettings(100, 16, 120_000, 0.01, 32, 14, 7.75), Optional.empty(), List.of());
+
+        final List<RunPlan> plans = new ArrayList<>();
+        final List<Path> replayedFrom = new ArrayList<>();
+
+        @Override
+        public RunSettings settings(Duration window) {
+            return new RunSettings(100, 16, window.toMillis(), 0.01, 32, 14, 7.75);
+        }
+
+        @Override
+        public RunPlan replayPlan(Path runDir) {
+            replayedFrom.add(runDir);
+            return RECORDED;
+        }
+
+        @Override
+        public HarnessRun.Result execute(RunPlan plan, List<String> args) {
+            plans.add(plan);
+            return new HarnessRun.Result("r-" + plan.seed(), Path.of("results/runs/r-" + plan.seed()),
+                    new RunOutcome(RunOutcome.Outcome.PASS, null));
+        }
     }
 
     private String out() {

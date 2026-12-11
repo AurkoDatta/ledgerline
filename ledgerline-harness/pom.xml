@@ -15,7 +15,7 @@
     <description>Fault-injection harness: seeded runs against the full topology, checked by the verify module</description>
 
     <properties>
-        <harness.checks.excluded>harness-checks,checker-scale</harness.checks.excluded>
+        <harness.checks.excluded>harness-checks,checker-scale,harness-smoke</harness.checks.excluded>
         <harness.checks.skip>true</harness.checks.skip>
         <harness.it.argLine/>
         <checker.scale.heap>2g</checker.scale.heap>
@@ -25,7 +25,7 @@
         <profile>
             <id>harness-checks</id>
             <properties>
-                <harness.checks.excluded>checker-scale</harness.checks.excluded>
+                <harness.checks.excluded>checker-scale,harness-smoke</harness.checks.excluded>
                 <harness.checks.skip>false</harness.checks.skip>
             </properties>
         </profile>
@@ -35,9 +35,17 @@
                  invariant runs, not only after it returns. -->
             <id>checker-scale</id>
             <properties>
-                <harness.checks.excluded>harness-checks</harness.checks.excluded>
+                <harness.checks.excluded>harness-checks,harness-smoke</harness.checks.excluded>
                 <harness.checks.skip>false</harness.checks.skip>
                 <harness.it.argLine>-Xmx${checker.scale.heap} -Xmn64m -Xlog:gc*:file=${project.build.directory}/checker-scale-gc.log</harness.it.argLine>
+            </properties>
+        </profile>
+        <profile>
+            <!-- One short harness run with kills and latency only: the CI smoke job. -->
+            <id>harness-smoke</id>
+            <properties>
+                <harness.checks.excluded>harness-checks,checker-scale</harness.checks.excluded>
+                <harness.checks.skip>false</harness.checks.skip>
             </properties>
         </profile>
     </profiles>

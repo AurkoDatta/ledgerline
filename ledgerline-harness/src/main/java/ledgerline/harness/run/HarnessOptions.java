@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,6 +24,9 @@ public record HarnessOptions(int runs, OptionalLong seed, Duration duration, Opt
     public static final Duration MIN_DURATION = Duration.ofSeconds(1);
     public static final Duration MAX_DURATION = Duration.ofHours(1);
 
+    private static final Set<String> OPTIONS = Set.of(
+            "--runs", "--seed", "--duration", "--replay", "--mutation");
+    private static final Pattern RUNS = Pattern.compile("^[1-9][0-9]{0,4}$");
     private static final Pattern DURATION = Pattern.compile("^([1-9][0-9]{0,5})(s|m)$");
 
     /** The mutation switches a run may turn on, by their property names. */
@@ -69,6 +73,9 @@ public record HarnessOptions(int runs, OptionalLong seed, Duration duration, Opt
         Mutation mutation = null;
         for (int i = 0; i < args.size(); i += 2) {
             String option = args.get(i);
+            if (!OPTIONS.contains(option)) {
+                throw new UsageException("unknown option '" + option + "'");
+            }
             if (i + 1 >= args.size()) {
                 throw new UsageException(option + " needs a value");
             }
@@ -100,14 +107,10 @@ public record HarnessOptions(int runs, OptionalLong seed, Duration duration, Opt
         return value;
     }
 
+    /** Plain digits only, like --duration: no sign, no leading zero. */
     private static int parseRuns(String value) {
-        try {
-            int runs = Integer.parseInt(value);
-            if (runs >= 1 && runs <= MAX_RUNS) {
-                return runs;
-            }
-        } catch (NumberFormatException e) {
-            // Falls through to the usage error below.
+        if (RUNS.matcher(value).matches() && Integer.parseInt(value) <= MAX_RUNS) {
+            return Integer.parseInt(value);
         }
         throw new UsageException("--runs must be a whole number from 1 to " + MAX_RUNS + ", got '" + value + "'");
     }
