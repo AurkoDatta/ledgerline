@@ -37,7 +37,7 @@ else
         echo "commit or discard local changes before a recorded run" >&2
         exit 1
     fi
-    steps="${STEPS:-250 500 750 1000 1250 1500}"
+    steps="${STEPS:-1000 2000 2500 3000 3500 4000}"
     step_seconds=300
     dest="results/bench/$run_id"
 fi
