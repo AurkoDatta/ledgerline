@@ -26,6 +26,8 @@ function scenarios() {
       timeUnit: '1s',
       duration: `${STEP_SECONDS}s`,
       startTime: `${i * (STEP_SECONDS + PAUSE_SECONDS)}s`,
+      // No longer than the pause, so one step's stragglers never run into the next.
+      gracefulStop: `${PAUSE_SECONDS}s`,
       preAllocatedVUs: Math.max(20, Math.ceil(tps / 4)),
       maxVUs: Math.max(100, tps),
     };
