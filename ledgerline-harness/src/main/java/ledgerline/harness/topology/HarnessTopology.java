@@ -174,6 +174,31 @@ public final class HarnessTopology implements AutoCloseable {
         awaitReady(target);
     }
 
+    /**
+     * Waits for a real ready call, starting the container again whenever it has exited meanwhile.
+     * The api refuses to start without its database, so an api restarted while its database link is
+     * down exits at boot; this keeps restarting it until the link is back.
+     */
+    public void startAgainRestartingIfExited(Target target) {
+        docker.startContainerCmd(containerId(target)).exec();
+        awaitReadyRestartingIfExited(target);
+    }
+
+    public void awaitReadyRestartingIfExited(Target target) {
+        long deadline = System.nanoTime() + READY_TIMEOUT.toNanos();
+        while (System.nanoTime() < deadline) {
+            if (ready(target)) {
+                return;
+            }
+            if (!isRunning(target)) {
+                sleep(Duration.ofSeconds(1));
+                docker.startContainerCmd(containerId(target)).exec();
+            }
+            sleep(POLL);
+        }
+        throw new IllegalStateException(target.alias() + " not ready within " + READY_TIMEOUT);
+    }
+
     public void pause(Target target) {
         docker.pauseContainerCmd(containerId(target)).exec();
     }

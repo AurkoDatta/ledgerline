@@ -186,9 +186,10 @@ class NemesisIT {
         topology.proxy(Link.CONSUMER_KAFKA).toxics().latency("stray", ToxicDirection.UPSTREAM, 50);
 
         long started = System.nanoTime();
-        nemesis.healAll(Duration.ofSeconds(5));
+        List<String> healErrors = nemesis.healAll(Duration.ofSeconds(5));
         long healMs = (System.nanoTime() - started) / 1_000_000;
 
+        assertThat(healErrors).isEmpty();
         assertThat(healMs).isGreaterThanOrEqualTo(5000);
         assertThat(nemesis.active()).isEmpty();
         for (Target target : Target.values()) {
@@ -238,8 +239,86 @@ class NemesisIT {
                 "REORDER_BURST/" + HarnessTopology.TOPIC + "/start", "REORDER_BURST/" + HarnessTopology.TOPIC + "/end",
                 "LATENCY/client_api/start/error",
                 "KILL/consumer/start", "LATENCY/client_api/start", "DOWN/relay_pg/start",
-                "KILL/consumer/end", "LATENCY/client_api/end", "DOWN/relay_pg/end");
+                // Heal ends link faults before restarting processes.
+                "LATENCY/client_api/end", "DOWN/relay_pg/end", "KILL/consumer/end");
         assertThat(lines.get(13).get("params").get("produced").asInt()).isEqualTo(25);
+    }
+
+    @Test
+    @Order(10)
+    void anApiRestartedWhileItsDatabaseLinkIsDownComesBackOnceTheLinkReturns() throws Exception {
+        int before = lines().size();
+        ActiveFault kill = nemesis.apply(entry(10000, FaultKind.KILL, "api", 2000, Map.of()));
+        ActiveFault down = nemesis.apply(entry(10000, FaultKind.DOWN, "api_pg", 12000, Map.of()));
+        CompletableFuture<Void> restart = CompletableFuture.runAsync(() -> nemesis.end(kill));
+        Thread.sleep(12000);
+        assertThat(restart).as("the api cannot be ready while its database link is down").isNotDone();
+
+        long linkBack = System.nanoTime();
+        nemesis.end(down);
+        restart.get();
+        long readyMs = (System.nanoTime() - linkBack) / 1_000_000;
+
+        result("nemesis", "api killed with api_pg down for 12 s: ready %d ms after the link returned", readyMs);
+        assertThat(readyMs).isLessThan(30000);
+        assertThat(lines().subList(before, lines().size())).allSatisfy(l -> assertThat(l.get("error").isNull()).isTrue());
+    }
+
+    @Test
+    @Order(11)
+    void healAllRestoresLinksBeforeRestartingProcesses() throws Exception {
+        int before = lines().size();
+        nemesis.apply(entry(11000, FaultKind.KILL, "api", 5000, Map.of()));
+        nemesis.apply(entry(11000, FaultKind.DOWN, "client_api", 5000, Map.of()));
+
+        long started = System.nanoTime();
+        List<String> errors = nemesis.healAll(Duration.ofSeconds(5));
+        long healMs = (System.nanoTime() - started) / 1_000_000;
+
+        result("nemesis", "healAll with the api killed and client_api down took %d ms", healMs);
+        assertThat(errors).isEmpty();
+        assertThat(healMs).isLessThan(30000);
+        assertThat(lines().subList(before, lines().size())).allSatisfy(l -> assertThat(l.get("error").isNull()).isTrue());
+        topology.awaitReady(Target.API);
+    }
+
+    @Test
+    @Order(12)
+    void aLinkFaultWithBadParametersAddsNoToxic() throws Exception {
+        ActiveFault badJitter = nemesis.apply(entry(12000, FaultKind.LATENCY, "relay_pg", 2000,
+                Map.of("latencyMs", 300, "jitterMs", "x", "stream", "both")));
+        ActiveFault negative = nemesis.apply(entry(12001, FaultKind.LATENCY, "relay_pg", 2000,
+                Map.of("latencyMs", -5, "stream", "upstream")));
+        ActiveFault fractional = nemesis.apply(entry(12002, FaultKind.TIMEOUT, "relay_pg", 2000,
+                Map.of("timeoutMs", 1.5, "stream", "both")));
+
+        assertThat(List.of(badJitter, negative, fractional)).allSatisfy(f -> assertThat(f.applied()).isFalse());
+        assertThat(topology.proxy(Link.RELAY_PG).toxics().getAll()).isEmpty();
+        assertThat(nemesis.active()).isEmpty();
+    }
+
+    @Test
+    @Order(13)
+    void aBurstOnAnyOtherTopicIsRefused() {
+        int calls = BURST_CALLS.size();
+        int before = lines().size();
+
+        ActiveFault burst = nemesis.apply(entry(13000, FaultKind.DUPLICATE_BURST, "no-such-topic", 0,
+                Map.of("count", 10)));
+
+        assertThat(burst.applied()).isFalse();
+        assertThat(BURST_CALLS).hasSize(calls);
+        assertThat(lines().subList(before, lines().size())).singleElement()
+                .satisfies(l -> assertThat(l.get("error").asString()).contains("targets " + HarnessTopology.TOPIC));
+    }
+
+    private static List<JsonNode> lines() {
+        JsonMapper json = JsonMapper.builder().build();
+        try {
+            return Files.readAllLines(dir.resolve("faults.jsonl")).stream().map(json::readTree).toList();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static FaultEntry entry(long atMs, FaultKind kind, String target, long durationMs,
