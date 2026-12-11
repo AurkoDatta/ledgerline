@@ -68,6 +68,11 @@ public final class FaultLog implements AutoCloseable {
         }
     }
 
+    /** Records a heal step that failed outside any one fault's line. */
+    public synchronized void markError() {
+        anyError = true;
+    }
+
     /** True once any fault failed to apply or heal: the run is then INCONCLUSIVE with reason nemesis. */
     public synchronized boolean anyError() {
         return anyError;
