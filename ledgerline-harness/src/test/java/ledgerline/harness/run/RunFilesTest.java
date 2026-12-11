@@ -75,15 +75,32 @@ class RunFilesTest {
         CheckReport fail = report(3, false);
         CheckReport truncated = report(0, true);
 
-        assertThat(RunOutcome.of(false, false, true, Optional.of(pass))).isEqualTo(new RunOutcome(Outcome.PASS, null));
-        assertThat(RunOutcome.of(false, false, true, Optional.of(fail)).outcome()).isEqualTo(Outcome.FAIL);
-        assertThat(RunOutcome.of(true, false, false, Optional.empty())).isEqualTo(inconclusive("setup"));
-        assertThat(RunOutcome.of(false, false, false, Optional.empty())).isEqualTo(inconclusive("drain-timeout"));
-        assertThat(RunOutcome.of(false, true, true, Optional.of(pass))).isEqualTo(inconclusive("nemesis"));
-        assertThat(RunOutcome.of(false, false, true, Optional.of(truncated))).isEqualTo(inconclusive("history-truncated"));
-        // A broken invariant is a FAIL even when the nemesis also failed or the history was cut short.
-        assertThat(RunOutcome.of(false, true, true, Optional.of(fail)).outcome()).isEqualTo(Outcome.FAIL);
-        assertThat(RunOutcome.of(false, false, true, Optional.of(report(1, true))).outcome()).isEqualTo(Outcome.FAIL);
+        // of(setupFailed, crashed, nemesisError, drained, drainTimedOut, report)
+        assertThat(RunOutcome.of(false, false, false, true, false, Optional.of(pass)))
+                .isEqualTo(new RunOutcome(Outcome.PASS, null));
+        assertThat(RunOutcome.of(false, false, false, true, false, Optional.of(fail)).outcome()).isEqualTo(Outcome.FAIL);
+        assertThat(RunOutcome.of(true, false, false, false, false, Optional.empty())).isEqualTo(inconclusive("setup"));
+        assertThat(RunOutcome.of(false, false, false, false, true, Optional.empty()))
+                .isEqualTo(inconclusive("drain-timeout"));
+        assertThat(RunOutcome.of(false, false, true, true, false, Optional.of(pass))).isEqualTo(inconclusive("nemesis"));
+        assertThat(RunOutcome.of(false, false, false, true, false, Optional.of(truncated)))
+                .isEqualTo(inconclusive("history-truncated"));
+        // A crash after setup, before or after the drain succeeded.
+        assertThat(RunOutcome.of(false, true, false, false, false, Optional.empty()))
+                .isEqualTo(inconclusive("harness-error"));
+        assertThat(RunOutcome.of(false, true, false, true, false, Optional.empty()))
+                .isEqualTo(inconclusive("harness-error"));
+        // The first cause wins: a drain timeout then a crash stays drain-timeout; setup beats a crash.
+        assertThat(RunOutcome.of(false, true, false, false, true, Optional.empty()))
+                .isEqualTo(inconclusive("drain-timeout"));
+        assertThat(RunOutcome.of(true, true, false, false, false, Optional.empty())).isEqualTo(inconclusive("setup"));
+        // An invariant skipped on a complete run is a harness defect, never a pass and never a FAIL.
+        assertThat(RunOutcome.of(false, false, false, true, false, Optional.of(skipped())))
+                .isEqualTo(inconclusive("harness-error"));
+        // A broken invariant is a FAIL even when the nemesis failed, the history was cut short or the harness crashed.
+        assertThat(RunOutcome.of(false, true, true, true, false, Optional.of(fail)).outcome()).isEqualTo(Outcome.FAIL);
+        assertThat(RunOutcome.of(false, false, false, true, false, Optional.of(report(1, true))).outcome())
+                .isEqualTo(Outcome.FAIL);
     }
 
     @Test
@@ -119,6 +136,20 @@ class RunFilesTest {
         assertThat(summary.keySet()).containsExactly("checkerMs", "durationMs", "failedInvariants", "faults",
                 "gitCommit", "inconclusiveReason", "keys", "mutation", "mutationDetected", "ops", "outcome",
                 "runId", "seed", "startedAt", "transfers", "violations");
+    }
+
+    @Test
+    void errorTextShowsTheRepositoryAsDotAndTheHomeFolderAsTilde() {
+        String home = System.getProperty("user.home");
+        Path repo = Path.of(home, "work", "ledgerline");
+        String text = "at " + repo.resolve("deploy/x.sql") + " and " + home + "/.m2/repository";
+
+        assertThat(HarnessRun.withoutLocalPaths(text, repo)).isEqualTo("at ./deploy/x.sql and ~/.m2/repository");
+    }
+
+    private static CheckReport skipped() {
+        return new CheckReport(List.of(new CheckResult("I6-effectively-once", Status.SKIPPED, 0, 0, List.of(),
+                Map.of())), false);
     }
 
     private static String line(String phase, String kind, String error) {

@@ -35,7 +35,7 @@ class HarnessSmokeIT {
                 RunEnvironment.dockerMemoryGiB());
         RunPlan plan = RunPlan.fresh(SEED, settings, Optional.empty(), EnumSet.of(FaultKind.KILL, FaultKind.LATENCY));
 
-        HarnessRun.Result result = new HarnessRun(AppImage.IMAGE, repoRoot, runsDir)
+        HarnessRun.Result result = new HarnessRun(AppImage.IMAGE, repoRoot, runsDir, System.err)
                 .execute(plan, List.of("--seed", Long.toString(SEED), "--duration", "30s"));
 
         Path dir = result.dir();

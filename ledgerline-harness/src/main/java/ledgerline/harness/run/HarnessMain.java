@@ -16,6 +16,8 @@ import ledgerline.harness.schedule.FaultKind;
 public final class HarnessMain {
 
     static final int OK = 0;
+    /** At least one run threw before it could write its summary; the others still ran. */
+    static final int RUN_ERROR = 1;
     static final int USAGE_ERROR = 2;
     /** The image scripts/harness.sh builds from the repository's Dockerfile. */
     static final String APP_IMAGE = "ledgerline:harness";
@@ -70,14 +72,30 @@ public final class HarnessMain {
             err.print(USAGE);
             return USAGE_ERROR;
         }
-        for (RunPlan plan : plans(options, runs)) {
-            HarnessRun.Result result = runs.execute(plan, args);
-            RunOutcome o = result.outcome();
-            out.println("harness: run " + result.runId() + " " + o.outcome()
-                    + (o.inconclusiveReason() == null ? "" : " (" + o.inconclusiveReason() + ")")
-                    + " " + result.dir());
+        List<RunPlan> plans;
+        try {
+            plans = plans(options, runs);
+        } catch (RuntimeException e) {
+            String what = options.isReplay() ? "replay " + options.replay().orElseThrow() : "plan the runs";
+            err.println("harness: cannot " + what + ": " + e.getMessage());
+            return USAGE_ERROR;
         }
-        return OK;
+        int code = OK;
+        for (RunPlan plan : plans) {
+            try {
+                HarnessRun.Result result = runs.execute(plan, args);
+                RunOutcome o = result.outcome();
+                out.println("harness: run " + result.runId() + " " + o.outcome()
+                        + (o.inconclusiveReason() == null ? "" : " (" + o.inconclusiveReason() + ")")
+                        + " " + result.dir());
+            } catch (RuntimeException | Error e) {
+                // One run that cannot even finish its summary must not stop the rest of the campaign.
+                err.println("harness: run with seed " + plan.seed() + " stopped without a summary:");
+                e.printStackTrace(err);
+                code = RUN_ERROR;
+            }
+        }
+        return code;
     }
 
     private static List<RunPlan> plans(HarnessOptions options, Runs runs) {
@@ -116,7 +134,7 @@ public final class HarnessMain {
             if (harness == null) {
                 repoRoot = RunEnvironment.repoRoot(Path.of(""));
                 harness = new HarnessRun(CompletableFuture.completedFuture(APP_IMAGE), repoRoot,
-                        repoRoot.resolve("results").resolve("runs"));
+                        repoRoot.resolve("results").resolve("runs"), System.err);
             }
             return harness;
         }
@@ -131,7 +149,12 @@ public final class HarnessMain {
         public RunPlan replayPlan(Path runDir) {
             harness();
             Path dir = runDir.isAbsolute() ? runDir : repoRoot.resolve(runDir);
-            return RunJson.readPlan(dir.resolve("run.json"));
+            RunPlan recorded = RunJson.readPlan(dir.resolve("run.json"));
+            // Everything that decides the run comes from run.json; the Docker VM is where it runs now.
+            RunSettings here = recorded.settings().onDockerVm(RunEnvironment.dockerCpus(),
+                    RunEnvironment.dockerMemoryGiB());
+            return new RunPlan(recorded.seed(), recorded.workloadSeed(), recorded.scheduleSeed(), here,
+                    recorded.mutation(), recorded.schedule());
         }
 
         @Override
