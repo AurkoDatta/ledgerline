@@ -38,6 +38,9 @@ import org.testcontainers.containers.GenericContainer;
 class TopologyChecksIT {
 
     private static final Duration DRAIN = Duration.ofSeconds(120);
+    /** The consumer's whole log line for a commitSync that failed after the database commit. */
+    private static final String COMMIT_FAILED =
+            "Offset commit failed after the database commit; the records will be redelivered as no-ops";
     private static TopologyFixture fx;
     private static HarnessTopology topology;
 
@@ -216,11 +219,11 @@ class TopologyChecksIT {
         result("item2", "consumer killed and restarted at inbox %d", fx.inbox());
 
         int pauses = 0;
-        while (pauses < 4 && !topology.logs(Target.CONSUMER).contains("Offset commit failed")) {
+        while (pauses < 4 && !topology.logs(Target.CONSUMER).contains(COMMIT_FAILED)) {
             pauseUnderLoad(Duration.ofSeconds(20));
             pauses++;
         }
-        boolean commitFailed = topology.logs(Target.CONSUMER).contains("Offset commit failed");
+        boolean commitFailed = topology.logs(Target.CONSUMER).contains(COMMIT_FAILED);
         result("item2", "after %d pause(s) of 20 s: CommitFailedException path taken: %s", pauses, commitFailed);
 
         pauseUnderLoad(Duration.ofSeconds(65));
@@ -230,6 +233,12 @@ class TopologyChecksIT {
         assertDrainedAndChecked("item2");
         assertThat(fx.activity()).isEqualTo(2 * fx.published());
         assertThat(commitFailed).as("the offset-commit-failed path was taken in at least one pause").isTrue();
+        // Counted since the consumer's last start, which was the kill above: the redeliveries after the
+        // failed commits came back and were skipped by the inbox.
+        double duplicates = topology.metric(Target.CONSUMER, "ledgerline_consumer_duplicates_skipped_total")
+                .orElseThrow();
+        result("item2", "duplicates skipped by the inbox since the kill: %.0f", duplicates);
+        assertThat(duplicates).isPositive();
     }
 
     /** Item 5: memory of every container under load, and the Docker VM's total. */
