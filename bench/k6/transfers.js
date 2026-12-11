@@ -2,11 +2,11 @@
 // idempotency key every time. Run it through scripts/bench.sh.
 import http from 'k6/http';
 import exec from 'k6/execution';
-import { parseSteps, settings, stepName } from './summary.js';
+import { parseSeconds, parseSteps, settings, stepName } from './summary.js';
 
 const BASE_URL = __ENV.BASE_URL;
 const STEPS = parseSteps(__ENV.STEPS);
-const STEP_SECONDS = Number(__ENV.STEP_SECONDS);
+const STEP_SECONDS = parseSeconds(__ENV.STEP_SECONDS);
 const PAUSE_SECONDS = 10;
 const ACCOUNTS = 100;
 // Large enough that no account can run dry: a rejection would count as a failed request.
@@ -100,7 +100,7 @@ export function handleSummary(data) {
     memoryBytes: __ENV.DOCKER_MEMORY_BYTES,
     apiPool: __ENV.API_POOL,
     k6Image: __ENV.K6_IMAGE,
-  }, STEPS);
+  }, STEPS, STEP_SECONDS);
   const json = `${JSON.stringify(result, null, 2)}\n`;
   return {
     '/out/k6-summary.json': `${JSON.stringify(data, null, 2)}\n`,
