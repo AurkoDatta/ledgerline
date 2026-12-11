@@ -20,20 +20,30 @@ public record RunOutcome(Outcome outcome, String inconclusiveReason) {
     public static final String NEMESIS = "nemesis";
     public static final String DRAIN_TIMEOUT = "drain-timeout";
     public static final String HISTORY_TRUNCATED = "history-truncated";
+    /** The harness itself crashed after setup, or could not check an invariant on a complete run. */
+    public static final String HARNESS_ERROR = "harness-error";
 
     /**
      * @param setupFailed  the topology or the account setup failed
+     * @param crashed      the harness threw after setup, so later phases may not have run
      * @param nemesisError a fault failed to apply or to heal
      * @param drained      the drain reached quiescence in time; the checker does not run otherwise
+     * @param drainTimedOut the drain ran and timed out: that cause came first, so a later crash keeps this reason
      * @param report       the checker's report, empty when the checker did not run
      */
-    public static RunOutcome of(boolean setupFailed, boolean nemesisError, boolean drained,
-                                Optional<CheckReport> report) {
+    public static RunOutcome of(boolean setupFailed, boolean crashed, boolean nemesisError, boolean drained,
+                                boolean drainTimedOut, Optional<CheckReport> report) {
         if (setupFailed) {
             return inconclusive(SETUP);
         }
         if (report.isPresent() && anyFailed(report.get())) {
             return new RunOutcome(Outcome.FAIL, null);
+        }
+        if (drainTimedOut) {
+            return inconclusive(DRAIN_TIMEOUT);
+        }
+        if (crashed) {
+            return inconclusive(HARNESS_ERROR);
         }
         if (!drained || report.isEmpty()) {
             return inconclusive(DRAIN_TIMEOUT);
@@ -44,9 +54,9 @@ public record RunOutcome(Outcome outcome, String inconclusiveReason) {
         if (report.get().historyTruncated()) {
             return inconclusive(HISTORY_TRUNCATED);
         }
-        // Nothing failed and the history is whole, so anything short of a pass is an invariant that
-        // could not be checked: on a harness run that is a harness defect, and it must not count as a pass.
-        return report.get().passed() ? new RunOutcome(Outcome.PASS, null) : new RunOutcome(Outcome.FAIL, null);
+        // Nothing failed and the history is whole, so anything short of a pass is an invariant that could
+        // not be checked: on a harness run only a harness defect does that, and it must not count as a pass.
+        return report.get().passed() ? new RunOutcome(Outcome.PASS, null) : inconclusive(HARNESS_ERROR);
     }
 
     private static boolean anyFailed(CheckReport report) {

@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.PrintStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -69,6 +71,27 @@ class HarnessMainTest {
 
         assertThat(runs.plans).containsExactly(FakeRuns.RECORDED);
         assertThat(runs.replayedFrom).containsExactly(Path.of("results/runs/x"));
+    }
+
+    @Test
+    void aReplayThatCannotBeReadIsAUsageErrorWithItsReason() {
+        runs.replayFailure = new UncheckedIOException("cannot read results/runs/gone/run.json",
+                new IOException("No such file"));
+
+        assertThat(run("--replay", "results/runs/gone")).isEqualTo(HarnessMain.USAGE_ERROR);
+        assertThat(err()).startsWith("harness: cannot replay results/runs/gone: cannot read results/runs/gone/run.json");
+        assertThat(runs.plans).isEmpty();
+    }
+
+    @Test
+    void aRunThatThrowsIsReportedAndTheCampaignGoesOn() {
+        runs.failingSeed = 6;
+
+        assertThat(run("--runs", "3", "--seed", "5")).isEqualTo(HarnessMain.RUN_ERROR);
+
+        assertThat(runs.plans).extracting(RunPlan::seed).containsExactly(5L, 6L, 7L);
+        assertThat(out()).contains("run r-5 PASS", "run r-7 PASS").doesNotContain("r-6");
+        assertThat(err()).contains("run with seed 6 stopped without a summary", "OutOfMemoryError: simulated");
     }
 
     @Test
@@ -170,6 +193,8 @@ class HarnessMainTest {
 
         final List<RunPlan> plans = new ArrayList<>();
         final List<Path> replayedFrom = new ArrayList<>();
+        RuntimeException replayFailure;
+        long failingSeed = Long.MIN_VALUE;
 
         @Override
         public RunSettings settings(Duration window) {
@@ -179,12 +204,18 @@ class HarnessMainTest {
         @Override
         public RunPlan replayPlan(Path runDir) {
             replayedFrom.add(runDir);
+            if (replayFailure != null) {
+                throw replayFailure;
+            }
             return RECORDED;
         }
 
         @Override
         public HarnessRun.Result execute(RunPlan plan, List<String> args) {
             plans.add(plan);
+            if (plan.seed() == failingSeed) {
+                throw new OutOfMemoryError("simulated");
+            }
             return new HarnessRun.Result("r-" + plan.seed(), Path.of("results/runs/r-" + plan.seed()),
                     new RunOutcome(RunOutcome.Outcome.PASS, null));
         }

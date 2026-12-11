@@ -33,6 +33,11 @@ public record RunSettings(int accounts, int concurrency, long durationMs, double
                 dockerMemoryGiB);
     }
 
+    /** The same settings on another machine: a replay records the Docker VM it actually ran on. */
+    RunSettings onDockerVm(int cpus, double memoryGiB) {
+        return new RunSettings(accounts, concurrency, durationMs, duplicateFraction, apiPool, cpus, memoryGiB);
+    }
+
     /** The run.json form, keys sorted. */
     Map<String, Object> toJsonMap() {
         Map<String, Object> vm = new TreeMap<>(Map.of("cpus", dockerCpus, "memoryGiB", dockerMemoryGiB));

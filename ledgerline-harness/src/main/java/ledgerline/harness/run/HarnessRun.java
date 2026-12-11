@@ -1,6 +1,9 @@
 package ledgerline.harness.run;
 
 import java.io.IOException;
+import java.io.PrintStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -18,6 +21,7 @@ import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
+import java.util.function.Function;
 
 import ledgerline.checker.CheckContext;
 import ledgerline.checker.CheckReport;
@@ -66,11 +70,21 @@ final class HarnessRun {
     private final Future<String> appImage;
     private final Path repoRoot;
     private final Path runsDir;
+    private final PrintStream err;
+    private final Function<CheckContext, CheckReport> checker;
 
-    HarnessRun(Future<String> appImage, Path repoRoot, Path runsDir) {
+    HarnessRun(Future<String> appImage, Path repoRoot, Path runsDir, PrintStream err) {
+        this(appImage, repoRoot, runsDir, err, ctx -> Checker.run(ctx, Invariants.ALL));
+    }
+
+    /** {@code checker} runs the invariants on the drained run; tests replace it to make the check phase fail. */
+    HarnessRun(Future<String> appImage, Path repoRoot, Path runsDir, PrintStream err,
+               Function<CheckContext, CheckReport> checker) {
         this.appImage = appImage;
         this.repoRoot = repoRoot;
         this.runsDir = runsDir;
+        this.err = err;
+        this.checker = checker;
     }
 
     Result execute(RunPlan plan, List<String> args) {
@@ -83,46 +97,138 @@ final class HarnessRun {
 
         Phases phases = new Phases();
         HarnessTopology topology = null;
-        try (FaultLog faults = new FaultLog(dir.resolve("faults.jsonl"),
-                () -> (System.nanoTime() - runStartNanos) / 1_000_000)) {
+        FaultLog faults = new FaultLog(dir.resolve("faults.jsonl"), () -> (System.nanoTime() - runStartNanos) / 1_000_000);
+        try {
             try {
                 topology = HarnessTopology.start(appImage, RunEnvironment.rolesSql(repoRoot), appEnv(plan.mutation()));
-            } catch (RuntimeException e) {
+            } catch (RuntimeException | Error e) {
                 phases.setupError = e;
             }
-            RunJson.writeRunJson(dir.resolve("run.json"), plan,
-                    context(runId, gitCommit, startedAt, args, topology, plan.mutation()));
-            if (topology != null) {
+            writeRunJson(dir, plan, runId, gitCommit, startedAt, args, topology, phases);
+            if (topology != null && phases.setupError == null) {
                 try {
                     runPhases(plan, dir, topology, faults, runStartNanos, phases);
-                } catch (RuntimeException e) {
-                    // Before the workload starts this is a setup failure; after, the run never reached a
-                    // drained state, which leaves the checker unrun and the outcome INCONCLUSIVE.
-                    if (!phases.workloadStarted) {
+                } catch (RuntimeException | Error e) {
+                    if (phases.workloadStarted) {
+                        phases.crash = e;
+                    } else {
                         phases.setupError = e;
                     }
-                    phases.crash = e;
                 }
             }
-            RunOutcome outcome = RunOutcome.of(phases.setupError != null, faults.anyError() || !phases.healErrors.isEmpty()
-                    || !phases.endsFinished, phases.drained, phases.report);
-            writeCheckJson(dir, phases);
-            Map<String, Object> summary = RunSummary.build(new RunSummary.Inputs(runId, plan.seed(), gitCommit,
-                    startedAt.toString(), (System.nanoTime() - runStartNanos) / 1_000_000, outcome, plan.mutation(),
-                    phases.report, phases.history, RunSummary.appliedFaults(dir.resolve("faults.jsonl")),
-                    phases.transfers, phases.checkerMs));
-            RunJson.write(dir.resolve("summary.json"), summary);
-            return new Result(runId, dir, outcome);
         } finally {
+            close(faults, phases);
             if (topology != null) {
-                topology.close();
+                countTransfers(topology, phases);
+                close(topology, phases);
             }
+        }
+        ensureHistoryFile(dir.resolve("history.jsonl.gz"), phases);
+
+        RunOutcome outcome = RunOutcome.of(phases.setupError != null, phases.crash != null,
+                faults.anyError() || !phases.healErrors.isEmpty() || !phases.endsFinished,
+                phases.drained, phases.drainAttempted && !phases.drained, phases.report);
+        reportErrors(runId, dir, phases, outcome);
+        writeCheckJson(dir, phases);
+        Map<String, Object> summary = RunSummary.build(new RunSummary.Inputs(runId, plan.seed(), gitCommit,
+                startedAt.toString(), (System.nanoTime() - runStartNanos) / 1_000_000, outcome, plan.mutation(),
+                phases.report, phases.history, RunSummary.appliedFaults(dir.resolve("faults.jsonl")),
+                phases.transfers, phases.checkerMs));
+        RunJson.write(dir.resolve("summary.json"), summary);
+        return new Result(runId, dir, outcome);
+    }
+
+    /** run.json with everything the running topology can tell; without it if reading it fails. */
+    private void writeRunJson(Path dir, RunPlan plan, String runId, String gitCommit, Instant startedAt,
+                              List<String> args, HarnessTopology topology, Phases phases) {
+        RunJson.Context context;
+        try {
+            context = context(runId, gitCommit, startedAt, args, topology, plan.mutation());
+        } catch (RuntimeException e) {
+            phases.notes.add("run.json written without image digests and switches: " + e);
+            context = context(runId, gitCommit, startedAt, args, null, plan.mutation());
+        }
+        RunJson.writeRunJson(dir.resolve("run.json"), plan, context);
+    }
+
+    /** The row count after the run, even when a later phase crashed; it is the headline number. */
+    private static void countTransfers(HarnessTopology topology, Phases phases) {
+        try {
+            phases.transfers = topology.count("SELECT count(*) FROM ledger.transfer");
+        } catch (RuntimeException e) {
+            phases.notes.add("could not count transfers: " + e);
+        }
+    }
+
+    /** A run that never reached the workload still leaves an (empty) history file, so all five files exist. */
+    private static void ensureHistoryFile(Path file, Phases phases) {
+        if (Files.exists(file)) {
+            return;
+        }
+        try {
+            HistoryWriter.open(file).close();
+        } catch (IOException e) {
+            phases.notes.add("could not create an empty history file: " + e);
+        }
+    }
+
+    /**
+     * Whatever went wrong goes to stderr with its stack. A setup or harness-error run also gets
+     * error.txt in its folder, with the repository root shown as "." and the home folder as "~", so a
+     * committed result never carries an absolute path or a user name.
+     */
+    private void reportErrors(String runId, Path dir, Phases phases, RunOutcome outcome) {
+        StringWriter text = new StringWriter();
+        PrintWriter out = new PrintWriter(text);
+        if (phases.setupError != null) {
+            out.println("Setup failed:");
+            phases.setupError.printStackTrace(out);
+        }
+        if (phases.crash != null) {
+            out.println("The harness crashed after the workload started:");
+            phases.crash.printStackTrace(out);
+        }
+        phases.healErrors.forEach(e -> out.println("Heal step failed: " + e));
+        phases.notes.forEach(out::println);
+        out.flush();
+        if (text.getBuffer().isEmpty()) {
+            return;
+        }
+        err.println("harness: run " + runId + " errors:");
+        err.print(text);
+        String reason = outcome.inconclusiveReason();
+        if (!RunOutcome.SETUP.equals(reason) && !RunOutcome.HARNESS_ERROR.equals(reason)) {
+            return;
+        }
+        try {
+            Files.writeString(dir.resolve("error.txt"), withoutLocalPaths(text.toString(), repoRoot),
+                    StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            err.println("harness: could not write error.txt: " + e);
+        }
+    }
+
+    /** The repository root becomes "." and the home folder "~", longest first so the root wins. */
+    static String withoutLocalPaths(String text, Path repoRoot) {
+        String root = repoRoot.toAbsolutePath().normalize().toString();
+        String home = System.getProperty("user.home");
+        String out = text.replace(root, ".");
+        return home == null || home.isBlank() ? out : out.replace(home, "~");
+    }
+
+    private static void close(AutoCloseable resource, Phases phases) {
+        try {
+            resource.close();
+        } catch (Exception e) {
+            phases.notes.add("could not close " + resource.getClass().getSimpleName() + ": " + e);
         }
     }
 
     /** What the phases leave behind for the outcome and the summary. */
     private static final class Phases {
-        RuntimeException setupError;
+        Throwable setupError;
+        Throwable crash;
+        final List<String> notes = new ArrayList<>();
         List<String> healErrors = List.of();
         boolean endsFinished = true;
         boolean drained;
@@ -131,7 +237,7 @@ final class HarnessRun {
         long transfers;
         long checkerMs;
         boolean workloadStarted;
-        RuntimeException crash;
+        boolean drainAttempted;
     }
 
     private void runPhases(RunPlan plan, Path dir, HarnessTopology topology, FaultLog faults, long runStartNanos,
@@ -167,16 +273,16 @@ final class HarnessRun {
             Nemesis healer = new Nemesis(topology, bursts(replayer), faults, plan.scheduleSeed());
             phases.healErrors = healer.healAll(HEAL_SETTLE);
             phases.drained = topology.drain(client::inFlight, DRAIN_TIMEOUT);
+            phases.drainAttempted = true;
             history.close();
             phases.history = Optional.of(HistoryReader.read(historyFile));
             if (phases.drained) {
                 long started = System.nanoTime();
-                phases.report = Optional.of(Checker.run(new CheckContext(topology.checkerDataSource(),
+                phases.report = Optional.of(checker.apply(new CheckContext(topology.checkerDataSource(),
                         Optional.of(topology.checkerDataSource()), phases.history.get(),
-                        new RunInfo(dir.getFileName().toString(), plan.seed())), Invariants.ALL));
+                        new RunInfo(dir.getFileName().toString(), plan.seed()))));
                 phases.checkerMs = (System.nanoTime() - started) / 1_000_000;
             }
-            phases.transfers = topology.count("SELECT count(*) FROM ledger.transfer");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (IOException e) {
