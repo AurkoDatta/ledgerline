@@ -49,7 +49,11 @@ final class ReadmeBlock {
         row(out, "Keys still indefinite after retries: total, applied, not applied", link(count(totals.keys().get("unsettled")) + ", "
                 + count(totals.keys().get("applied")) + ", " + count(totals.keys().get("notApplied"))));
         row(out, "Invariant violations", link(count(totals.violations())));
-        row(out, "Mutation runs", detection(totals.requiredMutations()));
+        Totals.Detection required = totals.requiredMutations();
+        row(out, "Mutation runs", required.runs() == 0 && required.inconclusive().isEmpty()
+                ? link(totals.mutations().isEmpty() ? "no mutation runs yet"
+                        : "no runs with idempotency or inbox dedupe switched off yet")
+                : detection(required));
         Totals.Detection optional = totals.mutations().get(Totals.OPTIONAL_MUTATION);
         if (optional != null) {
             row(out, "Mutation runs, " + Totals.OPTIONAL_MUTATION, detection(optional));
@@ -72,9 +76,6 @@ final class ReadmeBlock {
 
     /** Runs without a verdict stay outside "X of Y" and follow it with their reasons and seeds. */
     private static String detection(Totals.Detection d) {
-        if (d.runs() == 0 && d.inconclusive().isEmpty()) {
-            return link("no mutation runs yet");
-        }
         return link(detectionFigure(d)) + detectionRest(d);
     }
 
@@ -92,13 +93,7 @@ final class ReadmeBlock {
     }
 
     private static String detectionRest(Totals.Detection d) {
-        if (d.inconclusive().isEmpty()) {
-            return "";
-        }
-        if (d.runs() == 0) {
-            return "; " + notCounted(d.inconclusive());
-        }
-        return "; " + count(d.inconclusive().size()) + " inconclusive" + reasons(d.inconclusive());
+        return d.inconclusive().isEmpty() ? "" : "; " + notCounted(d.inconclusive());
     }
 
     /** The results page's words: "2 inconclusive (drain timeout), seeds 6108, 6112; 1 (setup failed), seed 9". */

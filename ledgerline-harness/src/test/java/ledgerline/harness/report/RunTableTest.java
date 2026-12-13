@@ -33,7 +33,7 @@ class RunTableTest {
         }
         assertThat(table).contains("1030                  INCONCLUSIVE")
                 .contains("Mutation runs: violations detected in 2 of 2 runs that reached a verdict; "
-                        + "2 inconclusive: drain-timeout, seeds 6108, 6112\n");
+                        + "2 inconclusive (drain timeout), seeds 6108, 6112\n");
     }
 
     @Test
