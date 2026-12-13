@@ -225,7 +225,20 @@
                 "value": 0.01
               }
             ]
-          }
+          },
+          "mappings": [
+            {
+              "type": "special",
+              "options": {
+                "match": "null+nan",
+                "result": {
+                  "text": "No data",
+                  "color": "#6e6e6e",
+                  "index": 0
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
