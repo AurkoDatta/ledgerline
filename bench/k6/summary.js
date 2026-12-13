@@ -5,6 +5,13 @@ const MAX_FAILED_RATE = 0.001;
 const MAX_SHORT_SHARE = 0.001;
 
 export const stepName = (tps) => `rate_${tps}`;
+/** The step's warm-up runs as its own scenario just before it, at the same rate, so its drops stay apart. */
+export const warmUpName = (tps) => `rate_${tps}_warmup`;
+
+/** Arrival-rate VUs for a step: enough for half a second of requests in flight, and up to a full second. */
+export function vus(tps) {
+  return { preAllocatedVUs: Math.max(50, Math.ceil(tps * 0.5)), maxVUs: Math.max(100, tps) };
+}
 
 export function parseSteps(text) {
   const steps = String(text ?? '').trim().split(/\s+/).map(Number);
@@ -25,8 +32,8 @@ export function parseSeconds(text) {
 
 const ranFullLength = (requests, scheduled) => requests >= scheduled - Math.floor(scheduled * MAX_SHORT_SHARE);
 
-function value(data, metric, tps, name) {
-  const key = `${metric}{scenario:${stepName(tps)}}`;
+function value(data, metric, tps, name, scenario = stepName(tps)) {
+  const key = `${metric}{scenario:${scenario}}`;
   const found = data.metrics[key]?.values?.[name];
   if (found === undefined) {
     throw new Error(`the k6 summary has no ${name} for ${key}`);
@@ -34,18 +41,26 @@ function value(data, metric, tps, name) {
   return found;
 }
 
-export function settings(data, facts, steps, stepSeconds) {
+const p99 = (data, tps, scenario) => Math.round(value(data, 'http_req_duration', tps, 'p(99)', scenario) * 10) / 10;
+
+export function settings(data, facts, steps, stepSeconds, warmUpSeconds) {
   const measured = steps.map((tps) => ({
     step: {
       tps,
-      p99Ms: Math.round(value(data, 'http_req_duration', tps, 'p(99)') * 10) / 10,
+      p99Ms: p99(data, tps),
       failedRate: value(data, 'http_req_failed', tps, 'rate'),
       droppedIterations: value(data, 'dropped_iterations', tps, 'count'),
+      // Reported for each step, never counted: the rule below reads only the measured part.
+      warmUp: {
+        p99Ms: p99(data, tps, warmUpName(tps)),
+        failedRate: value(data, 'http_req_failed', tps, 'rate', warmUpName(tps)),
+        droppedIterations: value(data, 'dropped_iterations', tps, 'count', warmUpName(tps)),
+      },
     },
     requests: value(data, 'http_reqs', tps, 'count'),
   }));
-  // Sustained: the highest step that ran its full length, with an error rate below 0.1% and no dropped
-  // iterations. A step that was cut short sends fewer requests and so never counts.
+  // Sustained: the highest step that ran its full length after its warm-up, with an error rate below 0.1%
+  // and no dropped iterations. A step that was cut short sends fewer requests and so never counts.
   const sustained = measured
     .filter(({ step, requests }) => ranFullLength(requests, step.tps * stepSeconds)
       && step.failedRate < MAX_FAILED_RATE && step.droppedIterations === 0)
@@ -62,5 +77,6 @@ export function settings(data, facts, steps, stepSeconds) {
     sustainedP99Ms: sustained ? sustained.p99Ms : null,
     sustainedTps: sustained ? sustained.tps : null,
     timestamp: facts.timestamp,
+    warmUpSeconds,
   };
 }
