@@ -1,0 +1,76 @@
+{
+  "results" : [ {
+    "invariantId" : "I1-conservation",
+    "status" : "PASS",
+    "examined" : 243364,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "minted_total" : 100000000
+    }
+  }, {
+    "invariantId" : "I2-balance",
+    "status" : "PASS",
+    "examined" : 121682,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "examined_transfers" : 121682
+    }
+  }, {
+    "invariantId" : "I3-idempotency",
+    "status" : "PASS",
+    "examined" : 121682,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "examined_keys" : 123811
+    }
+  }, {
+    "invariantId" : "I4-durability",
+    "status" : "PASS",
+    "examined" : 121665,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : { }
+  }, {
+    "invariantId" : "I5-indefinite",
+    "status" : "PASS",
+    "examined" : 123811,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "applied" : 17,
+      "unsettled" : 238,
+      "not_applied" : 221
+    }
+  }, {
+    "invariantId" : "I6-effectively-once",
+    "status" : "PASS",
+    "examined" : 121682,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "outbox_events" : 121682,
+      "unpublished" : 0,
+      "dead_letters" : 0,
+      "inbox_rows" : 121682,
+      "activity_rows" : 243364
+    }
+  }, {
+    "invariantId" : "I7-derived-balances",
+    "status" : "PASS",
+    "examined" : 101,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : { }
+  }, {
+    "invariantId" : "I8-overdraft",
+    "status" : "PASS",
+    "examined" : 243364,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : { }
+  } ],
+  "historyTruncated" : false
+}

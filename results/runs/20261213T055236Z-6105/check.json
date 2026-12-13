@@ -1,0 +1,140 @@
+{
+  "results" : [ {
+    "invariantId" : "I1-conservation",
+    "status" : "PASS",
+    "examined" : 337094,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "minted_total" : 100000000
+    }
+  }, {
+    "invariantId" : "I2-balance",
+    "status" : "PASS",
+    "examined" : 168547,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "examined_transfers" : 168547
+    }
+  }, {
+    "invariantId" : "I3-idempotency",
+    "status" : "FAIL",
+    "examined" : 168547,
+    "violations" : 171979,
+    "examples" : [ {
+      "subCheck" : "I3.duplicate-transfers",
+      "subject" : "run-000047"
+    }, {
+      "subCheck" : "I3.missing-key-row",
+      "subject" : "01a26df5-fd20-76ce-a57c-2f50ab45fa16"
+    }, {
+      "subCheck" : "I3.history-mismatch",
+      "subject" : "run-000047 -> [01a26df5-ff73-787d-9ac8-548c8c06d288, 01a26df5-ff78-7d2a-8607-514fbdf7001c]"
+    }, {
+      "subCheck" : "I3.duplicate-transfers",
+      "subject" : "run-000114"
+    }, {
+      "subCheck" : "I3.missing-key-row",
+      "subject" : "01a26df5-fd2f-76bc-b5f0-a410bde52263"
+    }, {
+      "subCheck" : "I3.history-mismatch",
+      "subject" : "run-000114 -> [01a26df5-ffb7-771b-82fb-9b288fe07018, 01a26df5-ffc1-76b9-9106-127290fdb0dd]"
+    }, {
+      "subCheck" : "I3.duplicate-transfers",
+      "subject" : "run-000355"
+    }, {
+      "subCheck" : "I3.missing-key-row",
+      "subject" : "01a26df5-fd39-7ff5-ae21-9168a1fb210e"
+    }, {
+      "subCheck" : "I3.history-mismatch",
+      "subject" : "run-000355 -> [01a26df6-0075-72b2-bff4-812b7cc9e668, 01a26df6-007b-711d-8278-799f70689276]"
+    }, {
+      "subCheck" : "I3.duplicate-transfers",
+      "subject" : "run-000364"
+    } ],
+    "stats" : {
+      "violations.I3.duplicate-transfers" : 1736,
+      "violations.I3.missing-key-row" : 168547,
+      "examined_keys" : 169948,
+      "violations.I3.history-mismatch" : 1696
+    }
+  }, {
+    "invariantId" : "I4-durability",
+    "status" : "PASS",
+    "examined" : 168275,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : { }
+  }, {
+    "invariantId" : "I5-indefinite",
+    "status" : "FAIL",
+    "examined" : 169948,
+    "violations" : 46,
+    "examples" : [ {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-141555 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-141556 -> 4 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-141557 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-141558 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-141560 -> 4 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-141561 -> 2 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-141562 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-141563 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-141564 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-141565 -> 5 transfers"
+    } ],
+    "stats" : {
+      "not_applied" : 140,
+      "unsettled" : 189,
+      "violations.I5.multiple-transfers" : 46,
+      "applied" : 3
+    }
+  }, {
+    "invariantId" : "I6-effectively-once",
+    "status" : "PASS",
+    "examined" : 168547,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "activity_rows" : 337094,
+      "inbox_rows" : 168547,
+      "dead_letters" : 0,
+      "unpublished" : 0,
+      "outbox_events" : 168547
+    }
+  }, {
+    "invariantId" : "I7-derived-balances",
+    "status" : "PASS",
+    "examined" : 101,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : { }
+  }, {
+    "invariantId" : "I8-overdraft",
+    "status" : "PASS",
+    "examined" : 337094,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : { }
+  } ],
+  "historyTruncated" : false
+}

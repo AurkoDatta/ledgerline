@@ -1,0 +1,109 @@
+{
+  "results" : [ {
+    "invariantId" : "I1-conservation",
+    "status" : "PASS",
+    "examined" : 225022,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "minted_total" : 100000000
+    }
+  }, {
+    "invariantId" : "I2-balance",
+    "status" : "PASS",
+    "examined" : 112511,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "examined_transfers" : 112511
+    }
+  }, {
+    "invariantId" : "I3-idempotency",
+    "status" : "PASS",
+    "examined" : 112511,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "examined_keys" : 114203
+    }
+  }, {
+    "invariantId" : "I4-durability",
+    "status" : "PASS",
+    "examined" : 112477,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : { }
+  }, {
+    "invariantId" : "I5-indefinite",
+    "status" : "PASS",
+    "examined" : 114203,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "applied" : 34,
+      "unsettled" : 160,
+      "not_applied" : 126
+    }
+  }, {
+    "invariantId" : "I6-effectively-once",
+    "status" : "FAIL",
+    "examined" : 112511,
+    "violations" : 113955,
+    "examples" : [ {
+      "subCheck" : "I6.inbox-missing",
+      "subject" : "01a26e9b-c1eb-7aaa-9bcd-5880c80df580"
+    }, {
+      "subCheck" : "I6.effect-duplicate",
+      "subject" : "01a26e9b-c200-7934-ab97-9138a5ffba03"
+    }, {
+      "subCheck" : "I6.totals-mismatch",
+      "subject" : "acct-000065"
+    }, {
+      "subCheck" : "I6.inbox-missing",
+      "subject" : "01a26e9b-c1f4-7d5e-ba3f-92f4a555fefc"
+    }, {
+      "subCheck" : "I6.effect-duplicate",
+      "subject" : "01a26e9b-c334-7083-9c0f-7f8b2a825821"
+    }, {
+      "subCheck" : "I6.totals-mismatch",
+      "subject" : "acct-000064"
+    }, {
+      "subCheck" : "I6.inbox-missing",
+      "subject" : "01a26e9b-c1fb-7aad-9f7d-aef1f29c49b2"
+    }, {
+      "subCheck" : "I6.effect-duplicate",
+      "subject" : "01a26e9b-c338-7543-a227-368da95fc270"
+    }, {
+      "subCheck" : "I6.totals-mismatch",
+      "subject" : "acct-000100"
+    }, {
+      "subCheck" : "I6.inbox-missing",
+      "subject" : "01a26e9b-c200-7934-ab97-9138a5ffba03"
+    } ],
+    "stats" : {
+      "activity_rows" : 228850,
+      "outbox_events" : 112511,
+      "violations.I6.totals-mismatch" : 101,
+      "violations.I6.inbox-missing" : 112511,
+      "violations.I6.effect-duplicate" : 1343,
+      "inbox_rows" : 0,
+      "dead_letters" : 0,
+      "unpublished" : 0
+    }
+  }, {
+    "invariantId" : "I7-derived-balances",
+    "status" : "PASS",
+    "examined" : 101,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : { }
+  }, {
+    "invariantId" : "I8-overdraft",
+    "status" : "PASS",
+    "examined" : 225022,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : { }
+  } ],
+  "historyTruncated" : false
+}

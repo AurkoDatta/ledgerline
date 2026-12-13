@@ -1,0 +1,82 @@
+{
+  "apiPool": 32,
+  "dockerVm": {
+    "cpus": 14,
+    "memoryGiB": 8
+  },
+  "gitCommit": "3e34384",
+  "hardware": "Apple M4 Pro, 24 GB",
+  "k6Image": "grafana/k6:2.4.0",
+  "steps": [
+    {
+      "tps": 1000,
+      "p99Ms": 6.7,
+      "failedRate": 0,
+      "droppedIterations": 0,
+      "warmUp": {
+        "p99Ms": 12.3,
+        "failedRate": 0,
+        "droppedIterations": 0
+      }
+    },
+    {
+      "tps": 1500,
+      "p99Ms": 30.9,
+      "failedRate": 0,
+      "droppedIterations": 0,
+      "warmUp": {
+        "p99Ms": 30.8,
+        "failedRate": 0,
+        "droppedIterations": 0
+      }
+    },
+    {
+      "tps": 2000,
+      "p99Ms": 134.2,
+      "failedRate": 0,
+      "droppedIterations": 17,
+      "warmUp": {
+        "p99Ms": 13.6,
+        "failedRate": 0,
+        "droppedIterations": 0
+      }
+    },
+    {
+      "tps": 2500,
+      "p99Ms": 284.4,
+      "failedRate": 0,
+      "droppedIterations": 437,
+      "warmUp": {
+        "p99Ms": 168.8,
+        "failedRate": 0,
+        "droppedIterations": 0
+      }
+    },
+    {
+      "tps": 3000,
+      "p99Ms": 365.5,
+      "failedRate": 0,
+      "droppedIterations": 676,
+      "warmUp": {
+        "p99Ms": 34.2,
+        "failedRate": 0,
+        "droppedIterations": 0
+      }
+    },
+    {
+      "tps": 4000,
+      "p99Ms": 1012.3,
+      "failedRate": 0.0002694832595140685,
+      "droppedIterations": 16254,
+      "warmUp": {
+        "p99Ms": 268.2,
+        "failedRate": 0,
+        "droppedIterations": 0
+      }
+    }
+  ],
+  "sustainedP99Ms": 30.9,
+  "sustainedTps": 1500,
+  "timestamp": "2026-12-13T12:53:51Z",
+  "warmUpSeconds": 15
+}

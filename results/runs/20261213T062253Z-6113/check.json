@@ -1,0 +1,140 @@
+{
+  "results" : [ {
+    "invariantId" : "I1-conservation",
+    "status" : "PASS",
+    "examined" : 303064,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "minted_total" : 100000000
+    }
+  }, {
+    "invariantId" : "I2-balance",
+    "status" : "PASS",
+    "examined" : 151532,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "examined_transfers" : 151532
+    }
+  }, {
+    "invariantId" : "I3-idempotency",
+    "status" : "FAIL",
+    "examined" : 151532,
+    "violations" : 154598,
+    "examples" : [ {
+      "subCheck" : "I3.duplicate-transfers",
+      "subject" : "run-000008"
+    }, {
+      "subCheck" : "I3.missing-key-row",
+      "subject" : "01a26e11-b1ac-70c6-b3f4-db0e7503aa7b"
+    }, {
+      "subCheck" : "I3.history-mismatch",
+      "subject" : "run-000008 -> [01a26e11-b362-7899-824d-5fcc4a62b301, 01a26e11-b36a-7651-9216-bfdfdc61b2f5]"
+    }, {
+      "subCheck" : "I3.duplicate-transfers",
+      "subject" : "run-000029"
+    }, {
+      "subCheck" : "I3.missing-key-row",
+      "subject" : "01a26e11-b1b6-788b-a472-c7b75e56f6c4"
+    }, {
+      "subCheck" : "I3.history-mismatch",
+      "subject" : "run-000029 -> [01a26e11-b372-7578-b59c-6789e8ec210e, 01a26e11-b379-7b1e-a8c8-93cc6e055e0b]"
+    }, {
+      "subCheck" : "I3.duplicate-transfers",
+      "subject" : "run-000036"
+    }, {
+      "subCheck" : "I3.missing-key-row",
+      "subject" : "01a26e11-b1bb-70b6-a0e6-816d944e12b6"
+    }, {
+      "subCheck" : "I3.history-mismatch",
+      "subject" : "run-000036 -> [01a26e11-b377-7699-acb8-2e23bfe35ca5, 01a26e11-b37e-79c7-831f-fa235226ea84]"
+    }, {
+      "subCheck" : "I3.duplicate-transfers",
+      "subject" : "run-000061"
+    } ],
+    "stats" : {
+      "violations.I3.duplicate-transfers" : 1592,
+      "violations.I3.missing-key-row" : 151532,
+      "examined_keys" : 152392,
+      "violations.I3.history-mismatch" : 1474
+    }
+  }, {
+    "invariantId" : "I4-durability",
+    "status" : "PASS",
+    "examined" : 150818,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : { }
+  }, {
+    "invariantId" : "I5-indefinite",
+    "status" : "FAIL",
+    "examined" : 152392,
+    "violations" : 130,
+    "examples" : [ {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-118182 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-118185 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-118186 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-118187 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-118188 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-118189 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-118190 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-118191 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-118192 -> 5 transfers"
+    }, {
+      "subCheck" : "I5.multiple-transfers",
+      "subject" : "run-118193 -> 5 transfers"
+    } ],
+    "stats" : {
+      "not_applied" : 398,
+      "unsettled" : 538,
+      "violations.I5.multiple-transfers" : 130,
+      "applied" : 10
+    }
+  }, {
+    "invariantId" : "I6-effectively-once",
+    "status" : "PASS",
+    "examined" : 151532,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : {
+      "activity_rows" : 303064,
+      "inbox_rows" : 151532,
+      "dead_letters" : 0,
+      "unpublished" : 0,
+      "outbox_events" : 151532
+    }
+  }, {
+    "invariantId" : "I7-derived-balances",
+    "status" : "PASS",
+    "examined" : 101,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : { }
+  }, {
+    "invariantId" : "I8-overdraft",
+    "status" : "PASS",
+    "examined" : 303064,
+    "violations" : 0,
+    "examples" : [ ],
+    "stats" : { }
+  } ],
+  "historyTruncated" : false
+}

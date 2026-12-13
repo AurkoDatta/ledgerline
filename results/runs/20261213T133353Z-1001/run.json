@@ -1,0 +1,267 @@
+{
+  "activeSwitches" : [ ],
+  "args" : [ "--runs", "50", "--seed", "1000", "--duration", "120s" ],
+  "gitCommit" : "3e34384",
+  "gitDirty" : false,
+  "imageDigests" : {
+    "app" : "sha256:05cc81296a103cea772106442df5c1a6c8b91957d04785915fecb003b5af0743",
+    "kafka" : "sha256:833b867a9585a141da455dc2b57431c65cbccb27f11c91f694444cca9f777e0f",
+    "postgres" : "sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328",
+    "toxiproxy" : "sha256:5d3dae09bc185dcc5ff6cf43abf6062a4a720aff0c4306a471e773acdcd107aa"
+  },
+  "mutation" : null,
+  "runId" : "20261213T133353Z-1001",
+  "schedule" : [ {
+    "atMs" : 3338,
+    "durationMs" : 18266,
+    "kind" : "PAUSE",
+    "params" : { },
+    "target" : "consumer"
+  }, {
+    "atMs" : 3384,
+    "durationMs" : 4507,
+    "kind" : "LATENCY",
+    "params" : {
+      "jitterMs" : 491,
+      "latencyMs" : 1718,
+      "stream" : "both"
+    },
+    "target" : "api_pg"
+  }, {
+    "atMs" : 8646,
+    "durationMs" : 0,
+    "kind" : "DUPLICATE_BURST",
+    "params" : {
+      "count" : 169
+    },
+    "target" : "ledger.transfer-posted.v1"
+  }, {
+    "atMs" : 11072,
+    "durationMs" : 13844,
+    "kind" : "RESET_PEER",
+    "params" : {
+      "stream" : "upstream"
+    },
+    "target" : "relay_kafka"
+  }, {
+    "atMs" : 18904,
+    "durationMs" : 0,
+    "kind" : "REORDER_BURST",
+    "params" : {
+      "count" : 52
+    },
+    "target" : "ledger.transfer-posted.v1"
+  }, {
+    "atMs" : 24323,
+    "durationMs" : 5171,
+    "kind" : "KILL",
+    "params" : { },
+    "target" : "postgres"
+  }, {
+    "atMs" : 28880,
+    "durationMs" : 0,
+    "kind" : "REORDER_BURST",
+    "params" : {
+      "count" : 97
+    },
+    "target" : "ledger.transfer-posted.v1"
+  }, {
+    "atMs" : 29437,
+    "durationMs" : 9651,
+    "kind" : "RESET_PEER",
+    "params" : {
+      "stream" : "downstream"
+    },
+    "target" : "relay_kafka"
+  }, {
+    "atMs" : 30962,
+    "durationMs" : 6259,
+    "kind" : "PAUSE",
+    "params" : { },
+    "target" : "api"
+  }, {
+    "atMs" : 38328,
+    "durationMs" : 0,
+    "kind" : "DUPLICATE_BURST",
+    "params" : {
+      "count" : 33
+    },
+    "target" : "ledger.transfer-posted.v1"
+  }, {
+    "atMs" : 40861,
+    "durationMs" : 8917,
+    "kind" : "KILL",
+    "params" : { },
+    "target" : "consumer"
+  }, {
+    "atMs" : 41301,
+    "durationMs" : 3338,
+    "kind" : "TIMEOUT",
+    "params" : {
+      "stream" : "downstream",
+      "timeoutMs" : 6655
+    },
+    "target" : "consumer_pg"
+  }, {
+    "atMs" : 46652,
+    "durationMs" : 10640,
+    "kind" : "LATENCY",
+    "params" : {
+      "jitterMs" : 680,
+      "latencyMs" : 1873,
+      "stream" : "upstream"
+    },
+    "target" : "consumer_kafka"
+  }, {
+    "atMs" : 48404,
+    "durationMs" : 0,
+    "kind" : "REORDER_BURST",
+    "params" : {
+      "count" : 42
+    },
+    "target" : "ledger.transfer-posted.v1"
+  }, {
+    "atMs" : 54181,
+    "durationMs" : 8912,
+    "kind" : "KILL",
+    "params" : { },
+    "target" : "relay"
+  }, {
+    "atMs" : 59229,
+    "durationMs" : 10484,
+    "kind" : "DOWN",
+    "params" : { },
+    "target" : "relay_kafka"
+  }, {
+    "atMs" : 59981,
+    "durationMs" : 0,
+    "kind" : "DUPLICATE_BURST",
+    "params" : {
+      "count" : 113
+    },
+    "target" : "ledger.transfer-posted.v1"
+  }, {
+    "atMs" : 67878,
+    "durationMs" : 10467,
+    "kind" : "PAUSE",
+    "params" : { },
+    "target" : "postgres"
+  }, {
+    "atMs" : 72826,
+    "durationMs" : 0,
+    "kind" : "DUPLICATE_BURST",
+    "params" : {
+      "count" : 69
+    },
+    "target" : "ledger.transfer-posted.v1"
+  }, {
+    "atMs" : 73926,
+    "durationMs" : 14843,
+    "kind" : "TIMEOUT",
+    "params" : {
+      "stream" : "downstream",
+      "timeoutMs" : 5484
+    },
+    "target" : "consumer_pg"
+  }, {
+    "atMs" : 79844,
+    "durationMs" : 4113,
+    "kind" : "PAUSE",
+    "params" : { },
+    "target" : "api"
+  }, {
+    "atMs" : 85669,
+    "durationMs" : 5493,
+    "kind" : "KILL",
+    "params" : { },
+    "target" : "postgres"
+  }, {
+    "atMs" : 85845,
+    "durationMs" : 0,
+    "kind" : "DUPLICATE_BURST",
+    "params" : {
+      "count" : 18
+    },
+    "target" : "ledger.transfer-posted.v1"
+  }, {
+    "atMs" : 89976,
+    "durationMs" : 4472,
+    "kind" : "RESET_PEER",
+    "params" : {
+      "stream" : "downstream"
+    },
+    "target" : "api_pg"
+  }, {
+    "atMs" : 94113,
+    "durationMs" : 18999,
+    "kind" : "PAUSE",
+    "params" : { },
+    "target" : "api"
+  }, {
+    "atMs" : 97151,
+    "durationMs" : 0,
+    "kind" : "DUPLICATE_BURST",
+    "params" : {
+      "count" : 104
+    },
+    "target" : "ledger.transfer-posted.v1"
+  }, {
+    "atMs" : 98401,
+    "durationMs" : 8322,
+    "kind" : "DOWN",
+    "params" : { },
+    "target" : "relay_pg"
+  }, {
+    "atMs" : 108319,
+    "durationMs" : 0,
+    "kind" : "REORDER_BURST",
+    "params" : {
+      "count" : 190
+    },
+    "target" : "ledger.transfer-posted.v1"
+  }, {
+    "atMs" : 109485,
+    "durationMs" : 6510,
+    "kind" : "TIMEOUT",
+    "params" : {
+      "stream" : "upstream",
+      "timeoutMs" : 4766
+    },
+    "target" : "relay_kafka"
+  }, {
+    "atMs" : 114288,
+    "durationMs" : 0,
+    "kind" : "REORDER_BURST",
+    "params" : {
+      "count" : 178
+    },
+    "target" : "ledger.transfer-posted.v1"
+  }, {
+    "atMs" : 116730,
+    "durationMs" : 3216,
+    "kind" : "KILL",
+    "params" : { },
+    "target" : "postgres"
+  } ],
+  "scheduleSeed" : 4234890295383215704,
+  "seed" : 1001,
+  "settings" : {
+    "accounts" : 100,
+    "apiPool" : 32,
+    "concurrency" : 16,
+    "dockerVm" : {
+      "cpus" : 14,
+      "memoryGiB" : 7.75
+    },
+    "duplicateFraction" : 0.01,
+    "durationMs" : 120000
+  },
+  "startedAt" : "2026-12-13T13:33:53Z",
+  "versions" : {
+    "java" : "21.0.13.1+2-LTS",
+    "kafka" : "apache/kafka:4.4.0",
+    "postgres" : "postgres:18.7",
+    "toxiproxy" : "ghcr.io/shopify/toxiproxy:2.13.0"
+  },
+  "workloadSeed" : 5998232818650842836
+}

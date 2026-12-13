@@ -1,0 +1,36 @@
+{
+  "checkerMs" : 2236,
+  "durationMs" : 178063,
+  "failedInvariants" : [ ],
+  "faults" : {
+    "DOWN" : 1,
+    "DUPLICATE_BURST" : 9,
+    "KILL" : 6,
+    "LATENCY" : 4,
+    "PAUSE" : 3,
+    "REORDER_BURST" : 2,
+    "RESET_PEER" : 3,
+    "TIMEOUT" : 1
+  },
+  "gitCommit" : "3e34384",
+  "inconclusiveReason" : null,
+  "keys" : {
+    "applied" : 2,
+    "notApplied" : 382,
+    "unsettled" : 384
+  },
+  "mutation" : null,
+  "mutationDetected" : null,
+  "ops" : {
+    "fail" : 1730,
+    "info" : 2032,
+    "invoked" : 128195,
+    "ok" : 124433
+  },
+  "outcome" : "PASS",
+  "runId" : "20261213T151513Z-1032",
+  "seed" : 1032,
+  "startedAt" : "2026-12-13T15:15:13Z",
+  "transfers" : 123112,
+  "violations" : 0
+}

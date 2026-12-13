@@ -1,0 +1,36 @@
+{
+  "checkerMs" : 0,
+  "durationMs" : 269967,
+  "failedInvariants" : [ ],
+  "faults" : {
+    "DOWN" : 1,
+    "DUPLICATE_BURST" : 8,
+    "KILL" : 8,
+    "LATENCY" : 1,
+    "PAUSE" : 4,
+    "REORDER_BURST" : 3,
+    "RESET_PEER" : 5,
+    "TIMEOUT" : 4
+  },
+  "gitCommit" : "ab1b525",
+  "inconclusiveReason" : "drain-timeout",
+  "keys" : {
+    "applied" : 0,
+    "notApplied" : 0,
+    "unsettled" : 0
+  },
+  "mutation" : "skip-idempotency",
+  "mutationDetected" : null,
+  "ops" : {
+    "fail" : 5304,
+    "info" : 996,
+    "invoked" : 256427,
+    "ok" : 250127
+  },
+  "outcome" : "INCONCLUSIVE",
+  "runId" : "20261213T061823Z-6112",
+  "seed" : 6112,
+  "startedAt" : "2026-12-13T06:18:23Z",
+  "transfers" : 250040,
+  "violations" : 0
+}
