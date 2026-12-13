@@ -2,7 +2,7 @@
 
 A double-entry ledger in Java 21 and Postgres with an idempotent transfer API, a transactional outbox that publishes every posted transfer to Kafka, a consumer that applies each event once, a reconciliation engine, and a checker that verifies the invariants from the database and from the client's own record of what it was told.
 
-It runs as one Postgres node, one Kafka broker, and one process each for the API, the outbox relay and the consumer. A fault-injection harness kills, pauses and cuts off each of them while a seeded workload runs, then checks every invariant; the [results](#results) of those runs are committed in this repository.
+It runs as one Postgres node, one Kafka broker, and one process each for the API, the outbox relay and the consumer. While a seeded workload runs, a fault-injection harness kills and pauses Postgres, the API, the relay and the consumer, and slows, resets or cuts the network links between all of them, Kafka's included, then checks every invariant; the [results](#results) of those runs are committed in this repository.
 
 License: MIT, see [LICENSE](LICENSE).
 
@@ -216,7 +216,7 @@ Each run starts a fresh topology on one Docker network: Postgres, a single Kafka
 4. drains: waits until the client has nothing in flight, the outbox has nothing unpublished and the consumer has no lag, all at the same moment;
 5. checks every invariant against the database and against the client's history.
 
-The faults are kills (SIGKILL, then a restart after 2 to 10 s) and pauses (2 to 20 s) of Postgres, the API, the relay or the consumer; latency with jitter, a timeout, connection resets or a dropped link on any proxied link, in one direction or both; and bursts that re-send already published events to the topic, twice in a row or out of order. At most one process fault and one link fault are active at any time. The workload and the schedule both come from the run's seed, so every run is replayable from its seed.
+The faults are kills (SIGKILL, then a restart after 2 to 10 s) and pauses (2 to 20 s) of Postgres, the API, the relay or the consumer; latency with jitter, a timeout, connection resets or a dropped link on any proxied link, in one direction or both; and bursts that re-send already published events to the topic, twice in a row or out of order. The schedule plans at most one process fault and one link fault at a time. A killed process is only counted as back once it answers again, and a restart that takes longer than planned can still be under way when the next process fault starts. The workload and the schedule both come from the run's seed, so every run is replayable from its seed.
 
 A run ends PASS (every invariant holds), FAIL (an invariant is violated) or INCONCLUSIVE with a reason:
 
@@ -230,24 +230,24 @@ A run ends PASS (every invariant holds), FAIL (an invariant is violated) or INCO
 
 A violation makes the run a FAIL even when it is also inconclusive. Inconclusive runs are counted on their own, never as passes.
 
-Each run writes `results/runs/<utc-time>-<seed>/`: `run.json` (seed, derived seeds, settings, image digests, the harness commit and the fault schedule, written before the workload starts), `faults.jsonl` (each fault as it was applied and ended, with any error), `check.json` (the checker's report), `summary.json` (the outcome and the counts) and `history.jsonl.gz` (every request and answer). The repository keeps the first four for every run. It keeps the history only for a run without a mutation that ended FAIL or INCONCLUSIVE, because its write-up depends on it; the other histories, several megabytes each, are not committed. `scripts/results.sh` rebuilds the table under [Results](#results) and the data for the results page from the committed files.
+Each run writes `results/runs/<utc-time>-<seed>/`: `run.json` (seed, derived seeds, settings, image digests, the harness commit and the fault schedule, written before the workload starts), `faults.jsonl` (each fault as it was applied and ended, with any error), `check.json` (the checker's report), `summary.json` (the outcome and the counts) and `history.jsonl.gz` (every request and answer). The repository keeps the first four for every run. It keeps the history only for a run without a mutation that ended FAIL or INCONCLUSIVE, because its write-up depends on it; the other histories, several megabytes each, are not committed. `scripts/results.sh` rebuilds the table under [Results](#results) and the data for the results page from every file under `results/`, so runs of your own made in the same checkout are counted too.
 
 ### Benchmark
 
 `scripts/bench.sh` runs the compose stack with the relay and the consumer on and the dashboards off, and drives the API with [k6](https://k6.io/) in a pinned container: constant arrival rates in steps of 5 minutes, a new idempotency key for every request and no retries. Each step first runs for 15 s at its own rate as a warm-up, reported separately and not judged. A step counts as sustained when its 5 minutes ran in full with under 0.1% failed requests and no dropped iterations, and the figure reported is the highest sustained step with its client-side p99.
 
-The recorded run (`results/bench/20261213T125351Z/`) ran on an Apple M4 Pro with 24 GB, with k6 and the whole stack in Docker Desktop on the same machine (14 CPUs and 8 GiB for the VM), the API's pool at 32 connections and k6 2.4.0:
+The recorded run (`results/bench/20261213T125351Z/`) ran on an Apple M4 Pro with 24 GB, with k6 and the whole stack in Docker Desktop on the same machine (the VM set to 14 CPUs and 8 GiB, of which Docker reports about 7.75 GiB usable), the API's pool at 32 connections and k6 2.4.0:
 
 | Rate (per second) | p99 | Failed | Dropped iterations | Warm-up p99 | Warm-up failed | Warm-up dropped |
 |---|---|---|---|---|---|---|
-| 1,000 | 6.7 ms | 0% | 0 | 12.3 ms | 0% | 0 |
-| 1,500 | 30.9 ms | 0% | 0 | 30.8 ms | 0% | 0 |
-| 2,000 | 134.2 ms | 0% | 17 | 13.6 ms | 0% | 0 |
-| 2,500 | 284.4 ms | 0% | 437 | 168.8 ms | 0% | 0 |
-| 3,000 | 365.5 ms | 0% | 676 | 34.2 ms | 0% | 0 |
-| 4,000 | 1,012.3 ms | 0.027% | 16,254 | 268.2 ms | 0% | 0 |
+| 1,000 | 6.7 ms | 0% | 0 | 12 ms | 0% | 0 |
+| 1,500 | 31 ms | 0% | 0 | 31 ms | 0% | 0 |
+| 2,000 | 134 ms | 0% | 17 | 14 ms | 0% | 0 |
+| 2,500 | 284 ms | 0% | 437 | 169 ms | 0% | 0 |
+| 3,000 | 366 ms | 0% | 676 | 34 ms | 0% | 0 |
+| 4,000 | 1,012 ms | 0.027% | 16,254 | 268 ms | 0% | 0 |
 
-Under that rule the recorded run sustained 1,500 per second at a p99 of 30.9 ms. At 2,000 per second every request succeeded, but k6 dropped 17 of 600,000 iterations, so that step does not count.
+Under that rule the recorded run sustained 1,500 per second at a p99 of 31 ms. At 2,000 per second every request succeeded, but k6 dropped 17 of 600,000 iterations, so that step does not count.
 
 ## Results
 
@@ -376,7 +376,7 @@ The headline runs are `scripts/harness.sh --runs 50 --seed 1000 --duration 120s`
 ### Runs that did not pass or did not detect their mutation
 
 - Seeds 1030 and 1037 (headline, `nemesis`). Both times the API had been killed and was still restarting when the schedule put a second process fault on it: a kill in 1030, a pause in 1037. Docker refused it because the container was not running, and a fault that fails to apply makes a run inconclusive. The restart was slow because a fault on the API's own database link was active at the same time (a timeout in 1030, connection resets in 1037), so the API most likely failed to start while that fault lasted (its container logs were not kept); the harness keeps starting a container that exits, and the refused fault arrived between two starts. The checker found no violation in either run. The schedule keeps faults on one process apart by their planned length, and a restart can take longer than planned.
-- Seeds 6108 and 6112 (`skip-idempotency`, `drain-timeout`). After many consumer pauses the consumer's lag was still falling steadily (in 6108 from about 180,000 records at about 1,700 a second) when the fixed 120 s drain of commit `ab1b525` ran out. Replayed on the later drain rule, both drained and ended FAIL with the mutation detected; those replays are not committed.
+- Seeds 6108 and 6112 (`skip-idempotency`, `drain-timeout`). Commit `ab1b525` drained for a fixed 120 s, and in these two runs the backlog was not yet empty when that time ran out, so neither reached a verdict. The drain was then changed to keep waiting while the backlog shrinks (commit `e6f34d0`), and the other two mutation sets ran on that rule.
 - Seed 6306 (`commit-offset-first`, not detected). This mutation only shows when the consumer dies between committing its offset and applying the batch, and this run's schedule never kills the consumer.
 
 ## What we claim and what we don't
@@ -430,10 +430,10 @@ Measured with `docker stats` on Docker Desktop for Mac (VM limit 7.75 GiB), with
 | `ledgerline-verify` | History format, HTTP client, seeded workload and the invariant checker (plain Java) |
 | `ledgerline-it` | Acceptance tests that run the app and then the checker, including the delivery tests that kill the relay and the consumer |
 | `ledgerline-harness` | The fault-injection harness: topology, nemesis, schedule, replayer, run loop and the results generator |
-| `results` | Every harness run's result files, and the benchmark results |
+| `results` | The result files of the published harness runs (`runs`) and of the recorded benchmark (`bench`) |
 | `scripts` | `harness.sh`, `bench.sh` and `results.sh` |
 | `bench/k6` | The k6 benchmark script |
-| `docs` | The results page, served by GitHub Pages |
+| `docs` | The results page, a static page that reads `docs/data/results.json` |
 | `observability` | Prometheus configuration and the provisioned Grafana dashboard |
 | `deploy/postgres/initdb` | Database roles and per-role timeouts |
 | `compose.yaml`, `Dockerfile` | The local stack |
