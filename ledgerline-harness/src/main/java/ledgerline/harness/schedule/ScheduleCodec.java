@@ -51,13 +51,36 @@ public final class ScheduleCodec {
     }
 
     private static FaultEntry entry(JsonNode node) {
-        long atMs = require(node, "atMs").asLong();
-        long durationMs = require(node, "durationMs").asLong();
-        FaultKind kind = FaultKind.valueOf(require(node, "kind").asString());
-        String target = require(node, "target").asString();
+        if (!node.isObject()) {
+            throw new IllegalArgumentException("schedule entry must be an object, got " + node);
+        }
+        long atMs = millis(node, "atMs");
+        long durationMs = millis(node, "durationMs");
+        FaultKind kind = FaultKind.valueOf(text(node, "kind"));
+        String target = text(node, "target");
+        JsonNode values = require(node, "params");
+        if (!values.isObject()) {
+            throw new IllegalArgumentException("schedule params must be an object, got " + values);
+        }
         Map<String, Object> params = new LinkedHashMap<>();
-        require(node, "params").properties().forEach(p -> params.put(p.getKey(), value(p.getValue())));
+        values.properties().forEach(p -> params.put(p.getKey(), value(p.getValue())));
         return new FaultEntry(atMs, kind, target, durationMs, Map.copyOf(params));
+    }
+
+    private static long millis(JsonNode node, String field) {
+        JsonNode child = require(node, field);
+        if (!child.isIntegralNumber() || !child.canConvertToLong() || child.asLong() < 0) {
+            throw new IllegalArgumentException("schedule " + field + " must be a whole number from 0, got " + child);
+        }
+        return child.asLong();
+    }
+
+    private static String text(JsonNode node, String field) {
+        JsonNode child = require(node, field);
+        if (!child.isString()) {
+            throw new IllegalArgumentException("schedule " + field + " must be text, got " + child);
+        }
+        return child.asString();
     }
 
     private static Object value(JsonNode node) {
