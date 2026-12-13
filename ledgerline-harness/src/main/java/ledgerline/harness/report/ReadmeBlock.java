@@ -38,7 +38,7 @@ final class ReadmeBlock {
                 .collect(Collectors.joining(", "))));
         row(out, "Client operations ok / fail / indefinite", link(count(totals.ops().get("ok")) + " / "
                 + count(totals.ops().get("fail")) + " / " + count(totals.ops().get("info"))));
-        row(out, "Indefinite keys: total, applied, not applied", link(count(totals.keys().get("unsettled")) + ", "
+        row(out, "Keys still indefinite after retries: total, applied, not applied", link(count(totals.keys().get("unsettled")) + ", "
                 + count(totals.keys().get("applied")) + ", " + count(totals.keys().get("notApplied"))));
         row(out, "Invariant violations", link(count(totals.violations())));
         row(out, "Mutation runs", detection(totals.requiredMutations()));
@@ -64,7 +64,8 @@ final class ReadmeBlock {
 
     /** Runs without a verdict stay outside "X of Y" and follow it with their reasons and seeds. */
     private static String detection(Totals.Detection d) {
-        String figure = link("violations detected in " + count(d.detected()) + " of " + count(d.runs()));
+        String figure = link("violations detected in " + count(d.detected()) + " of " + count(d.runs())
+                + (d.runs() == 1 ? " run" : " runs") + " that reached a verdict");
         if (d.inconclusive().isEmpty()) {
             return figure;
         }

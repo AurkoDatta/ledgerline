@@ -148,8 +148,8 @@ class ResultsMainTest {
         Files.writeString(summary, Files.readString(summary).replace("\"skip-inbox\"", "\"commit-offset-first\""));
         generate(FIXED);
         assertThat(read("README.md"))
-                .contains("| Mutation runs | [violations detected in 1 of 1](results/runs) |")
-                .contains("| Mutation runs, commit-offset-first | [violations detected in 0 of 1](results/runs) |");
+                .contains("| Mutation runs | [violations detected in 1 of 1 run that reached a verdict](results/runs) |")
+                .contains("| Mutation runs, commit-offset-first | [violations detected in 0 of 1 run that reached a verdict](results/runs) |");
     }
 
     @Test
@@ -161,9 +161,9 @@ class ResultsMainTest {
         generate(FIXED);
         assertThat(read("README.md"))
                 .contains("| Runs (PASS / FAIL / INCONCLUSIVE) | [0 / 0 / 2](results/runs); inconclusive: nemesis, seeds 1030, 1037 |")
-                .contains("| Mutation runs | [violations detected in 2 of 2](results/runs); "
+                .contains("| Mutation runs | [violations detected in 2 of 2 runs that reached a verdict](results/runs); "
                         + "2 inconclusive: drain-timeout, seeds 6108, 6112 |")
-                .contains("| Mutation runs, commit-offset-first | [violations detected in 0 of 1](results/runs) |")
+                .contains("| Mutation runs, commit-offset-first | [violations detected in 0 of 1 run that reached a verdict](results/runs) |")
                 .contains("20261213T060250Z-6108/summary.json): INCONCLUSIVE (drain-timeout), mutation skip-idempotency, "
                         + "no verdict\n");
         JsonNode results = results();
@@ -185,7 +185,7 @@ class ResultsMainTest {
         Files.writeString(summary, Files.readString(summary).replace("\"mutationDetected\": false", "\"mutationDetected\": null"));
         generate(FIXED);
         assertThat(read("README.md"))
-                .contains("| Mutation runs | [violations detected in 1 of 1](results/runs); 1 inconclusive: no verdict, seed 5 |")
+                .contains("| Mutation runs | [violations detected in 1 of 1 run that reached a verdict](results/runs); 1 inconclusive: no verdict, seed 5 |")
                 .contains("PASS, mutation skip-inbox, no verdict\n");
         assertThat(results().get("mutation").get("byKind").get("skip-inbox").get("runs").asInt()).isZero();
     }
@@ -198,7 +198,7 @@ class ResultsMainTest {
                 .replace("\"inconclusiveReason\": null", "\"inconclusiveReason\": \"harness-error\""));
         generate(FIXED);
         assertThat(read("README.md"))
-                .contains("| Mutation runs | [violations detected in 1 of 1](results/runs); 1 inconclusive: harness-error, seed 5 |")
+                .contains("| Mutation runs | [violations detected in 1 of 1 run that reached a verdict](results/runs); 1 inconclusive: harness-error, seed 5 |")
                 .contains("INCONCLUSIVE (harness-error), mutation skip-inbox, no verdict\n");
         assertThat(results().get("mutation").get("byKind").get("skip-inbox").get("runs").asInt()).isZero();
     }

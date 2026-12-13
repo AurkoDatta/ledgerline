@@ -127,7 +127,7 @@ function basis(data) {
       ', and none reached a verdict (note 5).');
   } else if (tried > 0) {
     sentences.push(' Builds with idempotency or inbox dedupe switched off were caught in ',
-      link(RUNS_FOLDER, `${count(detected)} of ${count(tried)}`),
+      el('b', {}, link(RUNS_FOLDER, `${count(detected)} of ${count(tried)}`)),
       tried === 1 ? ' run that reached a verdict' : ' runs that reached a verdict');
     if (detected < tried) {
       sentences.push(' and missed in ', el('b', { class: 'bad' }, count(tried - detected)));
@@ -203,21 +203,30 @@ function renderFaults(data) {
 function statement(id, rows, totalLabel, totalValue) {
   const sum = rows.reduce((a, [, value]) => a + value, 0);
   fill(id,
-    ...rows.map(([label, value]) => el('tr', {}, el('td', {}, label),
-      el('td', { class: 'fig' }, link(RUNS_FOLDER, count(value))))),
+    ...rows.map(([label, value, bad]) => el('tr', {}, el('td', {}, label),
+      el('td', { class: bad ? 'fig bad' : 'fig' }, link(RUNS_FOLDER, count(value))))),
     el('tr', { class: 'total' }, el('td', {}, totalLabel),
       el('td', { class: 'fig' }, sum === totalValue ? count(totalValue) : link(RUNS_FOLDER, count(totalValue)))));
 }
 
 function renderKeys(data) {
   const { applied, notApplied, unsettled } = data.keys;
-  const resolved = applied + notApplied;
-  fill('keys-lead', ...(resolved === unsettled
-    ? ['Every indefinite request was later resolved to exactly one outcome by retrying with the same key.']
-    : [el('b', {}, count(resolved)), ' of ', el('b', {}, count(unsettled)), ' indefinite keys were resolved; ',
-      el('b', { class: 'bad' }, count(unsettled - resolved)), ' were not.']));
-  statement('key-rows', [['Resolved as applied', applied], ['Resolved as not applied', notApplied]],
-    'Unsettled after first answer', unsettled);
+  const multiple = unsettled - applied - notApplied;
+  let result;
+  if (unsettled === 0) {
+    result = ['No key was still indefinite after retries, so the checker had none to look up.'];
+  } else if (multiple === 0) {
+    result = ['All ', el('b', {}, count(unsettled)), ' resolved to exactly one outcome.'];
+  } else {
+    result = [el('b', { class: 'bad' }, count(multiple)), ' of ', el('b', {}, count(unsettled)),
+      ' had more than one transfer.'];
+  }
+  fill('keys-lead', 'Keys whose requests were still indefinite after the client\'s retries. After each run the checker '
+    + 'looked every one up in the database: one transfer means it applied, none means it did not, and more than one '
+    + 'is a violation. ', ...result);
+  const rows = [['Applied (one transfer)', applied], ['Not applied (no transfer)', notApplied]];
+  statement('key-rows', multiple > 0 ? [...rows, ['More than one transfer', multiple, true]] : rows,
+    'Still indefinite after retries', unsettled);
 }
 
 // A run without a verdict (inconclusive, or mutationDetected null) is neither caught nor missed.

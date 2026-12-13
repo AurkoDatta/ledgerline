@@ -9,9 +9,9 @@ Text above the block stays.
 | Transfers across PASS runs | [15,060](results/runs) |
 | Faults applied | [KILL 4, PAUSE 1, LATENCY 3, TIMEOUT 1, RESET_PEER 1, DOWN 1, DUPLICATE_BURST 1, REORDER_BURST 1](results/runs) |
 | Client operations ok / fail / indefinite | [28,102 / 151 / 177](results/runs) |
-| Indefinite keys: total, applied, not applied | [113, 86, 27](results/runs) |
+| Keys still indefinite after retries: total, applied, not applied | [113, 86, 27](results/runs) |
 | Invariant violations | [2](results/runs) |
-| Mutation runs | [violations detected in 1 of 2](results/runs) |
+| Mutation runs | [violations detected in 1 of 2 runs that reached a verdict](results/runs) |
 | Sustained transfers per second and client-side p99 | [500 per second, p99 13 ms](results/bench/20261206T090000Z/settings.json) on Apple M4 Pro, 24 GB; Docker VM 10 CPUs, 16 GiB; API pool 16 |
 
 <details>
