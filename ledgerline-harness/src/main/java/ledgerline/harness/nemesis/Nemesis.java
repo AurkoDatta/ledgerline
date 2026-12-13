@@ -243,7 +243,8 @@ public final class Nemesis {
             result.put("produced", produced);
             log.write(Phase.END, entry.kind(), entry.target(), result, null);
             return applied(entry, List.of());
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | Error e) {
+            // A client reading a wrong endpoint runs out of memory: that must end this fault, not its thread.
             log.write(Phase.END, entry.kind(), entry.target(), entry.params(), describe(e));
             return new ActiveFault(entry, List.of(), false);
         }
@@ -305,7 +306,7 @@ public final class Nemesis {
         return kind == FaultKind.DUPLICATE_BURST || kind == FaultKind.REORDER_BURST;
     }
 
-    private static String describe(Exception e) {
+    private static String describe(Throwable e) {
         return e.getClass().getSimpleName() + ": " + e.getMessage();
     }
 

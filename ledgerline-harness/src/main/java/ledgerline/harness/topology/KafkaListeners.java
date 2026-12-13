@@ -29,7 +29,7 @@ final class KafkaListeners {
                 Map.entry("KAFKA_ADVERTISED_LISTENERS", "INTERNAL://kafka:" + INTERNAL_PORT
                         + ",RELAY://" + Link.RELAY_KAFKA.inNetworkAddress()
                         + ",CONSUMER://" + Link.CONSUMER_KAFKA.inNetworkAddress()
-                        + ",HOST://localhost:" + hostKafkaMappedPort),
+                        + ",HOST://" + HarnessTopology.LOOPBACK + ":" + hostKafkaMappedPort),
                 Map.entry("KAFKA_LISTENER_SECURITY_PROTOCOL_MAP",
                         "INTERNAL:PLAINTEXT,RELAY:PLAINTEXT,CONSUMER:PLAINTEXT,HOST:PLAINTEXT,CONTROLLER:PLAINTEXT"),
                 Map.entry("KAFKA_INTER_BROKER_LISTENER_NAME", "INTERNAL"),

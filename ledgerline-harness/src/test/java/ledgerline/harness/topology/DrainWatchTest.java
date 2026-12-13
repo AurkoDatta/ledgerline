@@ -4,6 +4,7 @@ import static ledgerline.harness.topology.DrainWatch.State.CAPPED;
 import static ledgerline.harness.topology.DrainWatch.State.DRAINED;
 import static ledgerline.harness.topology.DrainWatch.State.DRAINING;
 import static ledgerline.harness.topology.DrainWatch.State.STALLED;
+import static ledgerline.harness.topology.DrainWatch.State.UNREADABLE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Duration;
@@ -63,7 +64,28 @@ class DrainWatchTest {
     void unreadableValuesAreNotProgress() {
         watch.observe(0L, 0L, 1_000L, 1 * S);
         assertThat(watch.observe(0L, null, 0L, 30 * S)).isEqualTo(DRAINING);
+        assertThat(watch.observe(0L, 0L, null, 61 * S)).isEqualTo(UNREADABLE);
+    }
+
+    @Test
+    void aStallWithACompleteReadingInTheLastSixtySecondsIsStillAStall() {
+        watch.observe(0L, 0L, 1_000L, 1 * S);
+        assertThat(watch.observe(0L, 0L, 1_000L, 40 * S)).isEqualTo(DRAINING);
         assertThat(watch.observe(0L, 0L, null, 61 * S)).isEqualTo(STALLED);
+    }
+
+    @Test
+    void aDrainThatNeverGotACompleteReadingIsUnreadable() {
+        assertThat(watch.observe(0L, 0L, null, 1 * S)).isEqualTo(DRAINING);
+        assertThat(watch.observe(0L, 0L, null, 59 * S)).isEqualTo(DRAINING);
+        assertThat(watch.observe(0L, 0L, null, 60 * S)).isEqualTo(UNREADABLE);
+    }
+
+    @Test
+    void theCapWithNoCompleteReadingInTheLastSixtySecondsIsUnreadable() {
+        DrainWatch capped = new DrainWatch(Duration.ofSeconds(60), Duration.ofSeconds(90), 0);
+        capped.observe(0L, 0L, 1_000L, 30 * S);
+        assertThat(capped.observe(0L, 0L, null, 90 * S)).isEqualTo(UNREADABLE);
     }
 
     @Test

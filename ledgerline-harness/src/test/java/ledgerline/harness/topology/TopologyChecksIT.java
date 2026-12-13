@@ -11,9 +11,11 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 import eu.rekawek.toxiproxy.model.ToxicDirection;
@@ -26,6 +28,7 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 
 /**
@@ -68,6 +71,22 @@ class TopologyChecksIT {
         // V3's tables exist, so the api ran every migration.
         assertThat(topology.count("SELECT count(*) FROM pg_class WHERE oid = to_regclass('ledger.recon_run')"))
                 .isEqualTo(1);
+    }
+
+    @Test
+    @Order(1)
+    void everyPublishedPortIsOnLoopbackOnlyAlsoAfterARestart() {
+        topology.kill(Target.API);
+        topology.startAgain(Target.API);
+        var docker = DockerClientFactory.instance().client();
+        List<String> addresses = new ArrayList<>();
+        topology.containerIds().forEach((name, id) -> docker.inspectContainerCmd(id).exec()
+                .getNetworkSettings().getPorts().getBindings().values().stream()
+                .filter(Objects::nonNull)
+                .flatMap(Arrays::stream)
+                .forEach(binding -> addresses.add(name + " " + binding.getHostIp())));
+
+        assertThat(addresses).isNotEmpty().allMatch(address -> address.endsWith(" 127.0.0.1"));
     }
 
     /** Item 7: drain reports done only when the system is really drained, and the checker then passes. */

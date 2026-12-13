@@ -9,4 +9,6 @@ cd "$(dirname "$0")/.."
 docker build -t ledgerline:harness .
 # exec:java runs one module, so the modules it depends on must be in the local Maven repository.
 ./mvnw -q -B -pl ledgerline-harness -am install -DskipTests -DskipITs
-./mvnw -q -B -pl ledgerline-harness exec:java -Dexec.args="$*"
+# Do not keep large temporary socket buffers per thread: one bad message size would otherwise pile them up.
+MAVEN_OPTS="${MAVEN_OPTS:-} -Djdk.nio.maxCachedBufferSize=262144" \
+    ./mvnw -q -B -pl ledgerline-harness exec:java -Dexec.args="$*"

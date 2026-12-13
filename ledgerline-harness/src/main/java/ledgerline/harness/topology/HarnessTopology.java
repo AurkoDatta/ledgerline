@@ -18,8 +18,10 @@ import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
 
@@ -47,7 +49,8 @@ import org.testcontainers.utility.MountableFile;
 
 /**
  * The full topology of one harness run: Toxiproxy, Postgres, Kafka and the three app roles on one
- * Docker network, with a proxy on every link. Host code reads only Toxiproxy's mapped ports, which
+ * Docker network, with a proxy on every link. Every host port is published on 127.0.0.1 only, and host
+ * code connects to that address. Host code reads only Toxiproxy's mapped ports, which
  * never change because Toxiproxy is never killed or paused; the relay and consumer health ports are
  * read from Docker after every start, because a kill and start remaps them.
  */
@@ -59,6 +62,11 @@ public final class HarnessTopology implements AutoCloseable {
     public static final String TOXIPROXY_IMAGE = "ghcr.io/shopify/toxiproxy:2.13.0";
     public static final String POSTGRES_IMAGE = "postgres:18.7";
     public static final String KAFKA_IMAGE = "apache/kafka:4.4.0";
+    /**
+     * Never "localhost" and never a wildcard publish: Docker publishes on 0.0.0.0 even when another
+     * process already holds that port on 127.0.0.1, and a client then reaches that process instead.
+     */
+    static final String LOOPBACK = "127.0.0.1";
 
     private static final Map<String, String> PASSWORDS = Map.of(
             "OWNER", "harness-owner", "APP", "harness-app", "RELAY", "harness-relay",
@@ -80,8 +88,9 @@ public final class HarnessTopology implements AutoCloseable {
     private GenericContainer<?> kafka;
 
     private HarnessTopology() {
-        toxiproxy = new ToxiproxyContainer(TOXIPROXY_IMAGE).withNetwork(network).withNetworkAliases("toxiproxy");
-        postgres = new PostgreSQLContainer(POSTGRES_IMAGE)
+        toxiproxy = onLoopback(new ToxiproxyContainer(TOXIPROXY_IMAGE))
+                .withNetwork(network).withNetworkAliases("toxiproxy");
+        postgres = onLoopback(new PostgreSQLContainer(POSTGRES_IMAGE))
                 .withNetwork(network)
                 .withNetworkAliases("postgres")
                 .withDatabaseName("ledgerline")
@@ -115,8 +124,21 @@ public final class HarnessTopology implements AutoCloseable {
         }
     }
 
+    /** Publishes the container's exposed ports on the loopback address only. A port already held fails the start. */
+    private static <C extends GenericContainer<?>> C onLoopback(C container) {
+        container.withCreateContainerCmdModifier(create -> {
+            Ports bindings = new Ports();
+            ExposedPort[] exposed = create.getExposedPorts();
+            for (ExposedPort port : exposed == null ? new ExposedPort[0] : exposed) {
+                bindings.bind(port, Ports.Binding.bindIp(LOOPBACK));
+            }
+            create.getHostConfig().withPortBindings(bindings).withPublishAllPorts(false);
+        });
+        return container;
+    }
+
     private void createProxies() {
-        ToxiproxyClient client = new ToxiproxyClient(toxiproxy.getHost(), toxiproxy.getControlPort());
+        ToxiproxyClient client = new ToxiproxyClient(LOOPBACK, toxiproxy.getControlPort());
         for (Link link : Link.values()) {
             try {
                 proxies.put(link, client.createProxy(link.proxyName(), "0.0.0.0:" + link.listenPort(), link.upstream()));
@@ -127,7 +149,7 @@ public final class HarnessTopology implements AutoCloseable {
     }
 
     private void startKafka() {
-        kafka = new GenericContainer<>(KAFKA_IMAGE)
+        kafka = onLoopback(new GenericContainer<>(KAFKA_IMAGE))
                 .withNetwork(network)
                 .withNetworkAliases("kafka")
                 .withEnv(KafkaListeners.brokerEnv(mappedPort(Link.HOST_KAFKA)))
@@ -149,7 +171,7 @@ public final class HarnessTopology implements AutoCloseable {
         // Three JVMs share the Docker VM with Kafka and Postgres; cap each heap.
         env.put("JAVA_TOOL_OPTIONS", "-Xmx384m");
         env.putAll(extraEnv);
-        GenericContainer<?> app = new GenericContainer<>(image)
+        GenericContainer<?> app = onLoopback(new GenericContainer<>(image))
                 .withNetwork(network)
                 .withNetworkAliases(role.alias())
                 .withEnv(env)
@@ -310,7 +332,7 @@ public final class HarnessTopology implements AutoCloseable {
     private static boolean healthy(int port) {
         try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build()) {
             HttpResponse<String> response = http.send(
-                    HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/actuator/health"))
+                    HttpRequest.newBuilder(URI.create("http://" + LOOPBACK + ":" + port + "/actuator/health"))
                             .timeout(Duration.ofSeconds(2)).build(),
                     HttpResponse.BodyHandlers.ofString());
             return response.statusCode() == 200;
@@ -346,20 +368,20 @@ public final class HarnessTopology implements AutoCloseable {
 
     /** The api base URI for the workload client, through {@code client_api}. */
     public URI apiUri() {
-        return URI.create("http://localhost:" + mappedPort(Link.CLIENT_API));
+        return URI.create("http://" + LOOPBACK + ":" + mappedPort(Link.CLIENT_API));
     }
 
     /** The checker's read-only view of both schemas, through {@code checker_pg}. */
     public DataSource checkerDataSource() {
         PGSimpleDataSource ds = new PGSimpleDataSource();
-        ds.setUrl("jdbc:postgresql://localhost:" + mappedPort(Link.CHECKER_PG) + "/ledgerline");
+        ds.setUrl("jdbc:postgresql://" + LOOPBACK + ":" + mappedPort(Link.CHECKER_PG) + "/ledgerline");
         ds.setUser("ledgerline_checker");
         ds.setPassword(PASSWORDS.get("CHECKER"));
         return ds;
     }
 
     public String hostKafkaBootstrap() {
-        return "localhost:" + mappedPort(Link.HOST_KAFKA);
+        return LOOPBACK + ":" + mappedPort(Link.HOST_KAFKA);
     }
 
     // ---- drain ----------------------------------------------------------------------------------
@@ -427,14 +449,27 @@ public final class HarnessTopology implements AutoCloseable {
      * The harness run's drain: done when in-flight, unpublished and lag are all 0 in one poll; over as
      * stalled after 60 s without a new low of their sum, or at a 10 minute cap. Polls every second and
      * reports where it stands every 15 s and when it gives up, so a slow drain is told from a stuck one.
+     *
+     * @throws IllegalStateException if it gives up with no complete reading in the last 60 s, naming the
+     *                               last read error: that is a harness defect, not a drain timeout
      */
     public boolean drainUntilQuiet(LongSupplier clientInFlight, Consumer<String> progress) {
-        long started = System.nanoTime();
+        return drainUntilQuiet(clientInFlight, this::unpublished, this::consumerLag, System::nanoTime,
+                () -> sleep(DRAIN_POLL), progress);
+    }
+
+    static boolean drainUntilQuiet(LongSupplier clientInFlight, LongSupplier unpublished, LongSupplier lag,
+                                   LongSupplier nanoClock, Runnable pause, Consumer<String> progress) {
+        long started = nanoClock.getAsLong();
         DrainWatch watch = new DrainWatch(DRAIN_STALL, DRAIN_CAP, started);
         long nextReport = started + DRAIN_REPORT.toNanos();
+        AtomicReference<RuntimeException> lastError = new AtomicReference<>();
+        Supplier<String> standing = () -> "after " + (nanoClock.getAsLong() - started) / 1_000_000_000
+                + " s: client in flight " + clientInFlight.getAsLong() + ", outbox unpublished "
+                + readOrError(unpublished) + ", consumer lag " + readOrError(lag);
         while (true) {
-            DrainWatch.State state = watch.observe(clientInFlight.getAsLong(), readOrNull(this::unpublished),
-                    readOrNull(this::consumerLag), System.nanoTime());
+            DrainWatch.State state = watch.observe(clientInFlight.getAsLong(), readOrNull(unpublished, lastError),
+                    readOrNull(lag, lastError), nanoClock.getAsLong());
             switch (state) {
                 case DRAINED -> {
                     return true;
@@ -442,33 +477,32 @@ public final class HarnessTopology implements AutoCloseable {
                 case STALLED, CAPPED -> {
                     progress.accept("gave up, " + (state == DrainWatch.State.STALLED
                             ? "no new low for " + DRAIN_STALL.toSeconds() + " s"
-                            : "cap of " + DRAIN_CAP.toMinutes() + " min reached") + ": "
-                            + drainState(clientInFlight, started));
+                            : "cap of " + DRAIN_CAP.toMinutes() + " min reached") + ": " + standing.get());
                     return false;
                 }
+                case UNREADABLE -> {
+                    RuntimeException cause = lastError.get();
+                    throw new IllegalStateException("could not read the backlog for " + DRAIN_STALL.toSeconds()
+                            + " s, last error: " + (cause == null ? "none" : cause.getMessage()), cause);
+                }
                 case DRAINING -> {
-                    if (System.nanoTime() >= nextReport) {
-                        progress.accept(drainState(clientInFlight, started));
+                    if (nanoClock.getAsLong() >= nextReport) {
+                        progress.accept(standing.get());
                         nextReport += DRAIN_REPORT.toNanos();
                     }
-                    sleep(DRAIN_POLL);
+                    pause.run();
                 }
             }
         }
     }
 
-    private static Long readOrNull(LongSupplier read) {
+    private static Long readOrNull(LongSupplier read, AtomicReference<RuntimeException> lastError) {
         try {
             return read.getAsLong();
         } catch (RuntimeException e) {
+            lastError.set(e);
             return null;
         }
-    }
-
-    private String drainState(LongSupplier clientInFlight, long startedNanos) {
-        return "after " + (System.nanoTime() - startedNanos) / 1_000_000_000 + " s: client in flight "
-                + clientInFlight.getAsLong() + ", outbox unpublished " + readOrError(this::unpublished)
-                + ", consumer lag " + readOrError(this::consumerLag);
     }
 
     private static String readOrError(LongSupplier read) {
@@ -504,7 +538,7 @@ public final class HarnessTopology implements AutoCloseable {
     private String actuator(Target target, String path) {
         int port = target == Target.API ? mappedPort(Link.CLIENT_API) : currentHealthPort(target);
         try (HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build()) {
-            return http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+            return http.send(HttpRequest.newBuilder(URI.create("http://" + LOOPBACK + ":" + port + path))
                             .timeout(Duration.ofSeconds(5)).build(),
                     HttpResponse.BodyHandlers.ofString()).body();
         } catch (IOException e) {

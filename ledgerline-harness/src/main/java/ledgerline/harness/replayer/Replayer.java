@@ -12,6 +12,8 @@ import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
+import java.util.function.Supplier;
+import org.apache.kafka.clients.consumer.CloseOptions;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.producer.KafkaProducer;
@@ -25,18 +27,26 @@ import org.apache.kafka.common.serialization.ByteArraySerializer;
  * Re-produces records that are already on a topic, duplicated or shuffled, keeping key, value and
  * headers byte for byte. It reads with {@code assign()}, so it joins no group and commits nothing.
  * Bursts on one replayer run one at a time, because its Kafka consumer allows a single thread and the
- * run loop may start two bursts that overlap.
+ * run loop may start two bursts that overlap. A burst that fails closes both clients, so a client left
+ * in a bad state (or still reading a wrong endpoint) is never used again; the next burst opens new ones.
  */
 public final class Replayer implements AutoCloseable {
 
     private static final Duration READ_LIMIT = Duration.ofSeconds(60);
 
+    private final String bootstrapServers;
     private final String topic;
-    private final KafkaConsumer<byte[], byte[]> consumer;
-    private final KafkaProducer<byte[], byte[]> producer;
+    /** Both clients are null from a failed burst until the next one. */
+    private KafkaConsumer<byte[], byte[]> consumer;
+    private KafkaProducer<byte[], byte[]> producer;
 
     public Replayer(String bootstrapServers, String topic) {
+        this.bootstrapServers = bootstrapServers;
         this.topic = topic;
+        open();
+    }
+
+    private void open() {
         this.consumer = new KafkaConsumer<>(
                 Map.<String, Object>of(
                         "bootstrap.servers", bootstrapServers,
@@ -56,6 +66,10 @@ public final class Replayer implements AutoCloseable {
 
     /** Re-produces count sampled, already-published records, each twice in a row. */
     public synchronized BurstResult duplicateBurst(long seed, int count) {
+        return onClients(() -> duplicate(seed, count));
+    }
+
+    private BurstResult duplicate(long seed, int count) {
         List<ConsumerRecord<byte[], byte[]>> sample = sample(new SplittableRandom(seed), count);
         List<ConsumerRecord<byte[], byte[]>> twice = new ArrayList<>(sample.size() * 2);
         for (ConsumerRecord<byte[], byte[]> record : sample) {
@@ -68,6 +82,10 @@ public final class Replayer implements AutoCloseable {
 
     /** Re-produces count sampled records in a seeded shuffled order. */
     public synchronized BurstResult reorderBurst(long seed, int count) {
+        return onClients(() -> reorder(seed, count));
+    }
+
+    private BurstResult reorder(long seed, int count) {
         SplittableRandom random = new SplittableRandom(seed);
         List<ConsumerRecord<byte[], byte[]>> sample = new ArrayList<>(sample(random, count));
         for (int i = sample.size() - 1; i > 0; i--) {
@@ -82,10 +100,35 @@ public final class Replayer implements AutoCloseable {
 
     @Override
     public synchronized void close() {
+        close(Duration.ofSeconds(15));
+    }
+
+    private BurstResult onClients(Supplier<BurstResult> burst) {
+        if (consumer == null) {
+            open();
+        }
         try {
-            producer.close(Duration.ofSeconds(15));
+            return burst.get();
+        } catch (RuntimeException | Error e) {
+            try {
+                close(Duration.ZERO);
+            } catch (RuntimeException | Error closing) {
+                e.addSuppressed(closing);
+            }
+            throw e;
+        }
+    }
+
+    private void close(Duration timeout) {
+        if (consumer == null) {
+            return;
+        }
+        try {
+            producer.close(timeout);
         } finally {
-            consumer.close();
+            consumer.close(CloseOptions.timeout(timeout));
+            consumer = null;
+            producer = null;
         }
     }
 
