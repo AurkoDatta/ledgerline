@@ -5,6 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /** The results table in the README, between two markers that are the only part rewritten. */
@@ -18,13 +20,30 @@ final class ReadmeBlock {
     private ReadmeBlock() {}
 
     static String splice(String readme, String block) {
-        int begin = readme.indexOf(BEGIN);
-        int end = readme.indexOf(END);
-        if (begin < 0 || end < begin) {
-            throw new IllegalStateException(
-                    "README.md needs a line " + BEGIN + " followed later by a line " + END);
+        int begin = markerLine(readme, BEGIN);
+        int end = markerLine(readme, END);
+        if (end < begin) {
+            throw needsMarkers();
         }
         return readme.substring(0, begin + BEGIN.length()) + "\n" + block + readme.substring(end);
+    }
+
+    /** Where the one line holding only the marker starts, so prose that names a marker is not one. */
+    private static int markerLine(String readme, String marker) {
+        Matcher line = Pattern.compile("(?m)^" + Pattern.quote(marker) + "$").matcher(readme);
+        if (!line.find()) {
+            throw needsMarkers();
+        }
+        int start = line.start();
+        if (line.find()) {
+            throw needsMarkers();
+        }
+        return start;
+    }
+
+    private static IllegalStateException needsMarkers() {
+        return new IllegalStateException(
+                "README.md needs exactly one line " + BEGIN + " followed later by exactly one line " + END);
     }
 
     static String render(Results results, Totals totals) {

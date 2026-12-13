@@ -15,6 +15,9 @@ record Results(List<ResultFile> runs, List<ResultFile> bench) {
 
     static Results read(Path root) {
         List<ResultFile> runs = files(root, root.resolve("results/runs"), "summary.json");
+        if (runs.isEmpty()) {
+            throw new IllegalStateException("no run folders under results/runs, so there is nothing to report");
+        }
         for (ResultFile run : runs) {
             if (!OUTCOMES.contains(run.text("outcome"))) {
                 throw new IllegalStateException(run.path() + " has an unknown outcome " + run.text("outcome"));
