@@ -42,6 +42,11 @@
   "generatedAt" : "2026-12-07T00:00:00Z",
   "headline" : {
     "failRuns" : 1,
+    "inconclusive" : [ {
+      "reason" : "drain-timeout",
+      "runId" : "20261205T102500Z-3",
+      "seed" : 3
+    } ],
     "inconclusiveRuns" : 1,
     "passRuns" : 1,
     "transfers" : 15060,
@@ -56,14 +61,17 @@
     "byKind" : {
       "skip-idempotency" : {
         "detected" : 1,
+        "inconclusive" : [ ],
         "runs" : 1
       },
       "skip-inbox" : {
         "detected" : 0,
+        "inconclusive" : [ ],
         "runs" : 1
       }
     },
     "detected" : 1,
+    "inconclusive" : [ ],
     "runs" : 2
   },
   "ops" : {

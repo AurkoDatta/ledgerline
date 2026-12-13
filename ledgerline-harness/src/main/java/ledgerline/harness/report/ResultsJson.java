@@ -23,6 +23,7 @@ final class ResultsJson {
                 "passRuns", totals.passRuns(),
                 "failRuns", totals.failRuns(),
                 "inconclusiveRuns", totals.inconclusiveRuns(),
+                "inconclusive", inconclusive(totals.inconclusive()),
                 "violations", totals.violations())));
         root.put("faultsByKind", new TreeMap<>(totals.faultsByKind()));
         root.put("ops", new TreeMap<>(totals.ops()));
@@ -51,7 +52,13 @@ final class ResultsJson {
         Map<String, Object> map = new TreeMap<>();
         map.put("runs", d.runs());
         map.put("detected", d.detected());
+        map.put("inconclusive", inconclusive(d.inconclusive()));
         return map;
+    }
+
+    private static List<Object> inconclusive(List<Totals.Inconclusive> runs) {
+        return runs.stream().map(run -> (Object) new TreeMap<>(Map.of(
+                "reason", run.reason(), "seed", run.seed(), "runId", run.runId()))).toList();
     }
 
     private static List<Object> entries(List<ResultFile> files) {

@@ -5,7 +5,7 @@ Text above the block stays.
 <!-- results:begin -->
 | Measure | Result |
 |---|---|
-| Runs (PASS / FAIL / INCONCLUSIVE) | [1 / 1 / 1](results/runs) |
+| Runs (PASS / FAIL / INCONCLUSIVE) | [1 / 1 / 1](results/runs); inconclusive: drain-timeout, seed 3 |
 | Transfers across PASS runs | [15,060](results/runs) |
 | Faults applied | [KILL 4, PAUSE 1, LATENCY 3, TIMEOUT 1, RESET_PEER 1, DOWN 1, DUPLICATE_BURST 1, REORDER_BURST 1](results/runs) |
 | Client operations ok / fail / indefinite | [28,102 / 151 / 177](results/runs) |

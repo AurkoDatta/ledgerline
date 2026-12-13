@@ -1,7 +1,10 @@
 package ledgerline.harness.report;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /** The results table in the README, between two markers that are the only part rewritten. */
@@ -27,7 +30,8 @@ final class ReadmeBlock {
     static String render(Results results, Totals totals) {
         StringBuilder out = new StringBuilder("| Measure | Result |\n|---|---|\n");
         row(out, "Runs (PASS / FAIL / INCONCLUSIVE)", link(
-                count(totals.passRuns()) + " / " + count(totals.failRuns()) + " / " + count(totals.inconclusiveRuns())));
+                count(totals.passRuns()) + " / " + count(totals.failRuns()) + " / " + count(totals.inconclusiveRuns()))
+                + (totals.inconclusive().isEmpty() ? "" : "; inconclusive" + reasons(totals.inconclusive())));
         row(out, "Transfers across PASS runs", link(count(totals.transfers())));
         row(out, "Faults applied", link(totals.faultsByKind().entrySet().stream()
                 .map(e -> e.getKey() + " " + count(e.getValue()))
@@ -58,8 +62,26 @@ final class ReadmeBlock {
         return String.format(Locale.US, "%,d", value);
     }
 
+    /** Runs without a verdict stay outside "X of Y" and follow it with their reasons and seeds. */
     private static String detection(Totals.Detection d) {
-        return link("violations detected in " + count(d.detected()) + " of " + count(d.runs()));
+        String figure = link("violations detected in " + count(d.detected()) + " of " + count(d.runs()));
+        if (d.inconclusive().isEmpty()) {
+            return figure;
+        }
+        return figure + "; " + count(d.inconclusive().size()) + " inconclusive" + reasons(d.inconclusive());
+    }
+
+    /** For example ": nemesis, seeds 1030, 1037; drain-timeout, seed 6108", or nothing when the list is empty. */
+    private static String reasons(List<Totals.Inconclusive> inconclusive) {
+        if (inconclusive.isEmpty()) {
+            return "";
+        }
+        Map<String, List<Long>> seeds = new LinkedHashMap<>();
+        inconclusive.forEach(i -> seeds.computeIfAbsent(i.reason(), r -> new ArrayList<>()).add(i.seed()));
+        return ": " + seeds.entrySet().stream()
+                .map(e -> e.getKey() + (e.getValue().size() == 1 ? ", seed " : ", seeds ")
+                        + e.getValue().stream().map(String::valueOf).collect(Collectors.joining(", ")))
+                .collect(Collectors.joining("; "));
     }
 
     /** One decimal below 10 ms, whole numbers from 10 ms up: the same rule as the results page. */
@@ -79,6 +101,13 @@ final class ReadmeBlock {
                 + " CPUs, " + b.number("dockerVm", "memoryGiB") + " GiB; API pool " + b.number("apiPool");
     }
 
+    private static String verdict(ResultFile run) {
+        if (!Totals.hasVerdict(run)) {
+            return Totals.NO_VERDICT;
+        }
+        return run.field("mutationDetected").asBoolean() ? "detected" : "not detected";
+    }
+
     private static String runList(List<ResultFile> runs) {
         if (runs.isEmpty()) {
             return "";
@@ -90,8 +119,7 @@ final class ReadmeBlock {
                 out.append(" (").append(run.text("inconclusiveReason")).append(')');
             }
             if (run.text("mutation") != null) {
-                out.append(", mutation ").append(run.text("mutation")).append(", ")
-                        .append(run.field("mutationDetected").asBoolean(false) ? "detected" : "not detected");
+                out.append(", mutation ").append(run.text("mutation")).append(", ").append(verdict(run));
             }
             out.append('\n');
         }

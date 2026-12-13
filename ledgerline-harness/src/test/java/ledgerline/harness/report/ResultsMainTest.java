@@ -6,6 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.Comparator;
+import java.util.List;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -26,12 +29,16 @@ class ResultsMainTest {
 
     @BeforeEach
     void copyFixture() throws IOException {
-        Path fixture = RESOURCES.resolve("fixture");
+        copy("fixture");
+    }
+
+    private void copy(String name) throws IOException {
+        Path fixture = RESOURCES.resolve(name);
         try (Stream<Path> files = Files.walk(fixture)) {
             for (Path file : files.filter(Files::isRegularFile).toList()) {
                 Path target = repo.resolve(fixture.relativize(file));
                 Files.createDirectories(target.getParent());
-                Files.copy(file, target);
+                Files.copy(file, target, StandardCopyOption.REPLACE_EXISTING);
             }
         }
     }
@@ -143,5 +150,47 @@ class ResultsMainTest {
         assertThat(read("README.md"))
                 .contains("| Mutation runs | [violations detected in 1 of 1](results/runs) |")
                 .contains("| Mutation runs, commit-offset-first | [violations detected in 0 of 1](results/runs) |");
+    }
+
+    @Test
+    void realRunsWithoutAVerdictStayOutsideXOfYAndAreListedWithReasonAndSeed() throws IOException {
+        try (Stream<Path> paths = Files.walk(repo.resolve("results"))) {
+            paths.sorted(Comparator.reverseOrder()).forEach(path -> path.toFile().delete());
+        }
+        copy("real");
+        generate(FIXED);
+        assertThat(read("README.md"))
+                .contains("| Runs (PASS / FAIL / INCONCLUSIVE) | [0 / 0 / 2](results/runs); inconclusive: nemesis, seeds 1030, 1037 |")
+                .contains("| Mutation runs | [violations detected in 2 of 2](results/runs); "
+                        + "2 inconclusive: drain-timeout, seeds 6108, 6112 |")
+                .contains("| Mutation runs, commit-offset-first | [violations detected in 0 of 1](results/runs) |")
+                .contains("20261213T060250Z-6108/summary.json): INCONCLUSIVE (drain-timeout), mutation skip-idempotency, "
+                        + "no verdict\n");
+        JsonNode results = results();
+        assertThat(seeds(results.get("headline").get("inconclusive"))).containsExactly(1030L, 1037L);
+        assertThat(results.get("headline").get("inconclusive").get(0).get("reason").asString()).isEqualTo("nemesis");
+        JsonNode mutation = results.get("mutation");
+        assertThat(mutation.get("runs").asInt()).isEqualTo(2);
+        assertThat(mutation.get("detected").asInt()).isEqualTo(2);
+        assertThat(seeds(mutation.get("inconclusive"))).containsExactly(6108L, 6112L);
+        JsonNode idempotency = mutation.get("byKind").get("skip-idempotency");
+        assertThat(idempotency.get("runs").asInt()).isEqualTo(1);
+        assertThat(idempotency.get("inconclusive").get(0).get("reason").asString()).isEqualTo("drain-timeout");
+        assertThat(idempotency.get("inconclusive").get(1).get("runId").asString()).isEqualTo("20261213T061823Z-6112");
+    }
+
+    @Test
+    void aMutationRunWithANullVerdictIsInconclusiveEvenWhenItPassed() throws IOException {
+        Path summary = repo.resolve("results/runs/20261205T103500Z-5/summary.json");
+        Files.writeString(summary, Files.readString(summary).replace("\"mutationDetected\": false", "\"mutationDetected\": null"));
+        generate(FIXED);
+        assertThat(read("README.md"))
+                .contains("| Mutation runs | [violations detected in 1 of 1](results/runs); 1 inconclusive: no verdict, seed 5 |")
+                .contains("PASS, mutation skip-inbox, no verdict\n");
+        assertThat(results().get("mutation").get("byKind").get("skip-inbox").get("runs").asInt()).isZero();
+    }
+
+    private static List<Long> seeds(JsonNode inconclusive) {
+        return inconclusive.valueStream().map(run -> run.get("seed").asLong()).toList();
     }
 }

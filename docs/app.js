@@ -124,6 +124,10 @@ function basis(data) {
     if (detected < tried) {
       sentences.push(' and missed in ', el('b', { class: 'bad' }, count(tried - detected)));
     }
+    const open = (data.mutation.inconclusive ?? []).length;
+    if (open > 0) {
+      sentences.push(`; ${runs(open)} without a verdict ${open === 1 ? 'is' : 'are'} left out of that count`);
+    }
     sentences.push(' (note 5).');
   }
   return sentences;
@@ -208,24 +212,41 @@ function renderKeys(data) {
     'Unsettled after first answer', unsettled);
 }
 
+// A run without a verdict (inconclusive, or mutationDetected null) is neither caught nor missed.
+const hasVerdict = (run) => run.outcome !== 'INCONCLUSIVE' && run.mutationDetected !== null;
+const seedList = (list) => list.flatMap((run, i) => [i > 0 ? ', ' : '', link(run.link, String(run.seed), { class: 'id' })]);
+
 function missed(data, kind) {
-  const misses = data.runs.filter((run) => run.mutation === kind && run.mutationDetected !== true);
+  const misses = data.runs.filter((run) => run.mutation === kind && hasVerdict(run) && run.mutationDetected !== true);
   if (misses.length === 0) return [];
   if (misses.length === 1) {
     return ['. Missed in ', el('b', {}, link(misses[0].link, runs(1))), ', seed ',
       el('span', { class: 'id' }, String(misses[0].seed)), '.'];
   }
-  const seeds = misses.flatMap((run, i) => [i > 0 ? ', ' : '', link(run.link, String(run.seed), { class: 'id' })]);
-  return ['. Missed in ', el('b', {}, runs(misses.length)), ', seeds ', ...seeds, '.'];
+  return ['. Missed in ', el('b', {}, runs(misses.length)), ', seeds ', ...seedList(misses), '.'];
+}
+
+/** Runs without a verdict, by reason, each with its seeds: ". Inconclusive in 2 runs (drain timeout, seeds 6108, 6112)." */
+function noVerdict(data, kind) {
+  const open = data.runs.filter((run) => run.mutation === kind && !hasVerdict(run));
+  if (open.length === 0) return [];
+  const byReason = new Map();
+  open.forEach((run) => {
+    const reason = REASONS[run.inconclusiveReason] ?? run.inconclusiveReason ?? 'no verdict';
+    byReason.set(reason, [...(byReason.get(reason) ?? []), run]);
+  });
+  const groups = [...byReason].flatMap(([reason, list], i) => [i > 0 ? '; ' : '', `${reason}, ${list.length === 1 ? 'seed' : 'seeds'} `,
+    ...seedList(list)]);
+  return ['. Inconclusive in ', el('b', {}, runs(open.length)), ', outside the count (', ...groups, ').'];
 }
 
 function mutationRow(data, [kind, what]) {
   const { runs: tried, detected } = data.mutation.byKind[kind];
-  const caught = detected === tried;
+  const state = tried === 0 ? 'INCONCLUSIVE' : (detected === tried ? 'PASS' : 'FAIL');
   return el('tr', {},
     el('td', {}, el('code', {}, kind), kind === OPTIONAL_MUTATION ? el('span', { class: 'reason' }, ' (optional)') : null),
-    el('td', {}, mark(caught ? 'PASS' : 'FAIL', link(RUNS_FOLDER, `${count(detected)} of ${count(tried)}`))),
-    el('td', { class: 'l' }, what, ...missed(data, kind)));
+    el('td', {}, mark(state, link(RUNS_FOLDER, `${count(detected)} of ${count(tried)}`))),
+    el('td', { class: 'l' }, what, ...missed(data, kind), ...noVerdict(data, kind)));
 }
 
 function renderMutations(data) {

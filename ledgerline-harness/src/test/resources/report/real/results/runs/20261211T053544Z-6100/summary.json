@@ -1,0 +1,36 @@
+{
+  "checkerMs" : 3161,
+  "durationMs" : 192128,
+  "failedInvariants" : [ "I3-idempotency" ],
+  "faults" : {
+    "DOWN" : 2,
+    "DUPLICATE_BURST" : 6,
+    "KILL" : 3,
+    "LATENCY" : 2,
+    "PAUSE" : 7,
+    "REORDER_BURST" : 4,
+    "RESET_PEER" : 4,
+    "TIMEOUT" : 1
+  },
+  "gitCommit" : "46f4461",
+  "inconclusiveReason" : null,
+  "keys" : {
+    "applied" : 26,
+    "notApplied" : 403,
+    "unsettled" : 429
+  },
+  "mutation" : "skip-idempotency",
+  "mutationDetected" : true,
+  "ops" : {
+    "fail" : 2187,
+    "info" : 2327,
+    "invoked" : 142564,
+    "ok" : 138050
+  },
+  "outcome" : "FAIL",
+  "runId" : "20261211T053544Z-6100",
+  "seed" : 6100,
+  "startedAt" : "2026-12-11T05:35:44Z",
+  "transfers" : 137975,
+  "violations" : 140718
+}

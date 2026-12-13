@@ -3,13 +3,15 @@ package ledgerline.harness.report;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * Sums over the committed runs. Mutation runs break the system on purpose, so they are counted
- * only in the mutation figures and in nothing else.
+ * only in the mutation figures and in nothing else. A run without a verdict is never a pass or a
+ * miss: it is listed on its own with its reason and seed.
  */
 record Totals(
-        long transfers, long passRuns, long failRuns, long inconclusiveRuns, long violations,
+        long transfers, long passRuns, long failRuns, List<Inconclusive> inconclusive, long violations,
         Map<String, Long> faultsByKind, Map<String, Long> ops, Map<String, Long> keys,
         Map<String, Detection> mutations) {
 
@@ -18,10 +20,29 @@ record Totals(
     /** Optional mutation that is reported on its own and left out of the main mutation figure. */
     static final String OPTIONAL_MUTATION = "commit-offset-first";
 
-    record Detection(long runs, long detected) {
-        Detection plus(Detection other) {
-            return new Detection(runs + other.runs, detected + other.detected);
+    /** Reason given to a mutation run that is not INCONCLUSIVE but still has no verdict. */
+    static final String NO_VERDICT = "no verdict";
+
+    /** A run without a verdict: its reason, seed and id. */
+    record Inconclusive(String reason, long seed, String runId) {
+        static Inconclusive of(ResultFile run) {
+            String reason = run.text("inconclusiveReason");
+            return new Inconclusive(reason == null ? NO_VERDICT : reason, run.number("seed"), run.id());
         }
+    }
+
+    /** {@code runs} counts only the runs with a verdict; the others are in {@code inconclusive}. */
+    record Detection(long runs, long detected, List<Inconclusive> inconclusive) {
+        static final Detection NONE = new Detection(0, 0, List.of());
+
+        Detection plus(Detection other) {
+            return new Detection(runs + other.runs, detected + other.detected,
+                    Stream.concat(inconclusive.stream(), other.inconclusive.stream()).toList());
+        }
+    }
+
+    long inconclusiveRuns() {
+        return inconclusive.size();
     }
 
     static Totals of(List<ResultFile> runs) {
@@ -30,7 +51,7 @@ record Totals(
                 normal.stream().filter(r -> outcome(r, "PASS")).mapToLong(r -> r.number("transfers")).sum(),
                 normal.stream().filter(r -> outcome(r, "PASS")).count(),
                 normal.stream().filter(r -> outcome(r, "FAIL")).count(),
-                normal.stream().filter(r -> outcome(r, "INCONCLUSIVE")).count(),
+                normal.stream().filter(r -> outcome(r, "INCONCLUSIVE")).map(Inconclusive::of).toList(),
                 normal.stream().mapToLong(r -> r.number("violations")).sum(),
                 sum(normal, "faults", FAULT_KINDS),
                 sum(normal, "ops", List.of("invoked", "ok", "fail", "info")),
@@ -43,7 +64,7 @@ record Totals(
         return mutations.entrySet().stream()
                 .filter(e -> !e.getKey().equals(OPTIONAL_MUTATION))
                 .map(Map.Entry::getValue)
-                .reduce(new Detection(0, 0), Detection::plus);
+                .reduce(Detection.NONE, Detection::plus);
     }
 
     private static boolean outcome(ResultFile run, String outcome) {
@@ -63,10 +84,21 @@ record Totals(
         for (ResultFile run : runs) {
             String mutation = run.text("mutation");
             if (mutation != null) {
-                long detected = run.field("mutationDetected").asBoolean(false) ? 1 : 0;
-                byKind.merge(mutation, new Detection(1, detected), Detection::plus);
+                byKind.merge(mutation, detection(run), Detection::plus);
             }
         }
         return byKind;
+    }
+
+    /** Inconclusive, or with mutationDetected null, means no verdict: neither caught nor missed. */
+    private static Detection detection(ResultFile run) {
+        if (!hasVerdict(run)) {
+            return new Detection(0, 0, List.of(Inconclusive.of(run)));
+        }
+        return new Detection(1, run.field("mutationDetected").asBoolean() ? 1 : 0, List.of());
+    }
+
+    static boolean hasVerdict(ResultFile run) {
+        return !outcome(run, "INCONCLUSIVE") && !run.field("mutationDetected").isNull();
     }
 }
