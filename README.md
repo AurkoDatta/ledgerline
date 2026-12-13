@@ -206,6 +206,8 @@ The harness (`ledgerline-harness`) starts the whole system in Docker for each ru
 scripts/harness.sh --runs 5 --seed 42 --duration 120s
 ```
 
+It prints a line as each run ends and, at the end, a results table: each run's seed, outcome, transfers, violations and any inconclusive reason, then the totals in the same words as the table under [Results](#results).
+
 `--mutation skip-idempotency`, `skip-inbox` or `commit-offset-first` starts the app with one test-only defect switched on, and the checker then has to report it. `--replay results/runs/<id>` reruns a recorded run with the same seeded workload and the same fault schedule, read from its `run.json`. Container timing differs from one run to the next, so a replay's history differs operation by operation from the original, and its outcome can differ too.
 
 Each run starts a fresh topology on one Docker network: Postgres, a single Kafka broker, the API, the relay and the consumer, with a [Toxiproxy](https://github.com/Shopify/toxiproxy) proxy on every network link (client to API, each role to Postgres, relay and consumer to Kafka). The checker and the harness's Kafka admin client reach the system through proxies of their own that never get faults. A run:

@@ -9,6 +9,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import ledgerline.harness.report.RunTable;
 import ledgerline.harness.run.HarnessOptions.UsageException;
 import ledgerline.harness.schedule.FaultKind;
 
@@ -82,6 +83,7 @@ public final class HarnessMain {
             return USAGE_ERROR;
         }
         int code = OK;
+        List<Path> finished = new ArrayList<>();
         for (RunPlan plan : plans) {
             try {
                 HarnessRun.Result result = runs.execute(plan, args);
@@ -89,6 +91,7 @@ public final class HarnessMain {
                 out.println("harness: run " + result.runId() + " " + o.outcome()
                         + (o.inconclusiveReason() == null ? "" : " (" + o.inconclusiveReason() + ")")
                         + " " + result.dir());
+                finished.add(result.dir());
             } catch (RuntimeException | Error e) {
                 // One run that cannot even finish its summary must not stop the rest of the campaign.
                 err.println("harness: run with seed " + plan.seed() + " stopped without a summary:");
@@ -96,7 +99,21 @@ public final class HarnessMain {
                 code = RUN_ERROR;
             }
         }
-        return code;
+        return printTable(finished, out, err) ? code : RUN_ERROR;
+    }
+
+    /** The results table of this invocation's runs, from their summary.json files. */
+    private static boolean printTable(List<Path> runDirs, PrintStream out, PrintStream err) {
+        if (runDirs.isEmpty()) {
+            return true;
+        }
+        try {
+            out.print("\n" + RunTable.render(runDirs));
+            return true;
+        } catch (RuntimeException e) {
+            err.println("harness: cannot print the results table: " + e.getMessage());
+            return false;
+        }
     }
 
     private static List<RunPlan> plans(HarnessOptions options, Runs runs) {

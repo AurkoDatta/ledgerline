@@ -58,22 +58,34 @@ final class ReadmeBlock {
         return "[" + text + "](" + RUNS + ")";
     }
 
-    private static String count(long value) {
+    static String count(long value) {
         return String.format(Locale.US, "%,d", value);
     }
 
     /** Runs without a verdict stay outside "X of Y" and follow it with their reasons and seeds. */
     private static String detection(Totals.Detection d) {
-        String figure = link("violations detected in " + count(d.detected()) + " of " + count(d.runs())
-                + (d.runs() == 1 ? " run" : " runs") + " that reached a verdict");
+        return link(detectionFigure(d)) + detectionRest(d);
+    }
+
+    /** The same words without the link, for the table the harness prints. */
+    static String detectionText(Totals.Detection d) {
+        return detectionFigure(d) + detectionRest(d);
+    }
+
+    private static String detectionFigure(Totals.Detection d) {
+        return "violations detected in " + count(d.detected()) + " of " + count(d.runs())
+                + (d.runs() == 1 ? " run" : " runs") + " that reached a verdict";
+    }
+
+    private static String detectionRest(Totals.Detection d) {
         if (d.inconclusive().isEmpty()) {
-            return figure;
+            return "";
         }
-        return figure + "; " + count(d.inconclusive().size()) + " inconclusive" + reasons(d.inconclusive());
+        return "; " + count(d.inconclusive().size()) + " inconclusive" + reasons(d.inconclusive());
     }
 
     /** For example ": nemesis, seeds 1030, 1037; drain-timeout, seed 6108", or nothing when the list is empty. */
-    private static String reasons(List<Totals.Inconclusive> inconclusive) {
+    static String reasons(List<Totals.Inconclusive> inconclusive) {
         if (inconclusive.isEmpty()) {
             return "";
         }

@@ -8,15 +8,19 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import ledgerline.harness.run.HarnessOptions.Mutation;
 import ledgerline.harness.run.HarnessOptions.UsageException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -60,9 +64,44 @@ class HarnessMainTest {
             assertThat(p.schedule()).allSatisfy(e -> assertThat(e.atMs() + e.durationMs()).isLessThanOrEqualTo(30_000));
         });
         assertThat(runs.plans.get(0).workloadSeed()).isNotEqualTo(runs.plans.get(1).workloadSeed());
-        assertThat(out()).isEqualTo("harness: run r-42 PASS results/runs/r-42\n"
-                + "harness: run r-43 PASS results/runs/r-43\n"
-                + "harness: run r-44 PASS results/runs/r-44\n");
+        assertThat(out()).startsWith("harness: run r-42 PASS " + runsDir.resolve("r-42") + "\n"
+                + "harness: run r-43 PASS " + runsDir.resolve("r-43") + "\n"
+                + "harness: run r-44 PASS " + runsDir.resolve("r-44") + "\n\n");
+    }
+
+    @Test
+    void aCampaignEndsWithAResultsTableOfItsRunsAndTheirTotals() {
+        runs.inconclusive.put(6L, "nemesis");
+
+        assertThat(run("--runs", "3", "--seed", "5")).isEqualTo(HarnessMain.OK);
+
+        String table = out().substring(out().indexOf("\n\n") + 2);
+        assertThat(table).isEqualTo("""
+                seed                  outcome          transfers  violations  inconclusive reason
+                5                     PASS                 1,005           0  -
+                6                     INCONCLUSIVE         1,006           0  nemesis
+                7                     PASS                 1,007           0  -
+
+                Runs (PASS / FAIL / INCONCLUSIVE): 2 / 0 / 1; inconclusive: nemesis, seed 6
+                Transfers across PASS runs: 2,012
+                Invariant violations: 0
+                """);
+    }
+
+    @Test
+    void aMutationCampaignAddsTheMutationFigureInTheReadmeWords() {
+        assertThat(run("--runs", "2", "--seed", "5", "--mutation", "skip-inbox")).isEqualTo(HarnessMain.OK);
+
+        assertThat(out()).contains("Runs (PASS / FAIL / INCONCLUSIVE): 0 / 0 / 0\n")
+                .endsWith("Mutation runs: violations detected in 2 of 2 runs that reached a verdict\n");
+    }
+
+    @Test
+    void aSummaryThatCannotBeReadMakesTheCampaignARunError() {
+        runs.writeSummaries = false;
+
+        assertThat(run("--runs", "1", "--seed", "5")).isEqualTo(HarnessMain.RUN_ERROR);
+        assertThat(err()).startsWith("harness: cannot print the results table: ").contains("summary.json");
     }
 
     @Test
@@ -90,7 +129,8 @@ class HarnessMainTest {
         assertThat(run("--runs", "3", "--seed", "5")).isEqualTo(HarnessMain.RUN_ERROR);
 
         assertThat(runs.plans).extracting(RunPlan::seed).containsExactly(5L, 6L, 7L);
-        assertThat(out()).contains("run r-5 PASS", "run r-7 PASS").doesNotContain("r-6");
+        assertThat(out()).contains("run r-5 PASS", "run r-7 PASS").doesNotContain("r-6")
+                .contains("Runs (PASS / FAIL / INCONCLUSIVE): 2 / 0 / 0");
         assertThat(err()).contains("run with seed 6 stopped without a summary", "OutOfMemoryError: simulated");
     }
 
@@ -186,8 +226,11 @@ class HarnessMainTest {
                 new PrintStream(err, true, StandardCharsets.UTF_8), runs);
     }
 
-    /** Records plans instead of starting containers. */
-    private static final class FakeRuns implements HarnessMain.Runs {
+    @TempDir
+    Path runsDir;
+
+    /** Records plans instead of starting containers, and writes the summary.json a run would. */
+    private final class FakeRuns implements HarnessMain.Runs {
         static final RunPlan RECORDED = new RunPlan(7, 8, 9,
                 new RunSettings(100, 16, 120_000, 0.01, 32, 14, 7.75), Optional.empty(), List.of());
 
@@ -195,6 +238,8 @@ class HarnessMainTest {
         final List<Path> replayedFrom = new ArrayList<>();
         RuntimeException replayFailure;
         long failingSeed = Long.MIN_VALUE;
+        final Map<Long, String> inconclusive = new HashMap<>();
+        boolean writeSummaries = true;
 
         @Override
         public RunSettings settings(Duration window) {
@@ -216,8 +261,37 @@ class HarnessMainTest {
             if (plan.seed() == failingSeed) {
                 throw new OutOfMemoryError("simulated");
             }
-            return new HarnessRun.Result("r-" + plan.seed(), Path.of("results/runs/r-" + plan.seed()),
-                    new RunOutcome(RunOutcome.Outcome.PASS, null));
+            String reason = inconclusive.get(plan.seed());
+            Path dir = runsDir.resolve("r-" + plan.seed());
+            if (writeSummaries) {
+                writeSummary(dir, plan, reason);
+            }
+            return new HarnessRun.Result("r-" + plan.seed(), dir, new RunOutcome(
+                    reason == null ? RunOutcome.Outcome.PASS : RunOutcome.Outcome.INCONCLUSIVE, reason));
+        }
+
+        /** The fields the table reads; a mutation run is caught unless it is inconclusive. */
+        private void writeSummary(Path dir, RunPlan plan, String reason) {
+            boolean mutated = plan.mutation().isPresent();
+            String json = """
+                    {"seed": %d, "outcome": "%s", "inconclusiveReason": %s, "mutation": %s, "mutationDetected": %s,
+                     "transfers": %d, "violations": %d,
+                     "faults": {"KILL": 1, "PAUSE": 0, "LATENCY": 0, "TIMEOUT": 0, "RESET_PEER": 0, "DOWN": 0,
+                                "DUPLICATE_BURST": 0, "REORDER_BURST": 0},
+                     "ops": {"invoked": 1, "ok": 1, "fail": 0, "info": 0},
+                     "keys": {"unsettled": 0, "applied": 0, "notApplied": 0}}
+                    """.formatted(plan.seed(),
+                    reason != null ? "INCONCLUSIVE" : mutated ? "FAIL" : "PASS",
+                    reason == null ? "null" : "\"" + reason + "\"",
+                    plan.mutation().map(m -> "\"" + m.flag() + "\"").orElse("null"),
+                    !mutated || reason != null ? "null" : "true",
+                    1000 + plan.seed(), mutated && reason == null ? 1 : 0);
+            try {
+                Files.createDirectories(dir);
+                Files.writeString(dir.resolve("summary.json"), json);
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
         }
     }
 
