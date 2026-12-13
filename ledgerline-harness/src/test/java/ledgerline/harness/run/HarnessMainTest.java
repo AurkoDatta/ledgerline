@@ -92,7 +92,7 @@ class HarnessMainTest {
     void aMutationCampaignAddsTheMutationFigureInTheReadmeWords() {
         assertThat(run("--runs", "2", "--seed", "5", "--mutation", "skip-inbox")).isEqualTo(HarnessMain.OK);
 
-        assertThat(out()).contains("Runs (PASS / FAIL / INCONCLUSIVE): 0 / 0 / 0\n")
+        assertThat(out()).doesNotContain("Runs (PASS / FAIL / INCONCLUSIVE)", "Invariant violations")
                 .endsWith("Mutation runs: violations detected in 2 of 2 runs that reached a verdict\n");
     }
 

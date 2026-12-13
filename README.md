@@ -206,7 +206,7 @@ The harness (`ledgerline-harness`) starts the whole system in Docker for each ru
 scripts/harness.sh --runs 5 --seed 42 --duration 120s
 ```
 
-It prints a line as each run ends and, at the end, a results table: each run's seed, outcome, transfers, violations and any inconclusive reason, then the totals in the same words as the table under [Results](#results).
+It prints a line as each run ends and, at the end, a results table: each run's seed, outcome, transfers, violations and any inconclusive reason, then the run, transfer and violation totals and the mutation rows in the same words as the table under [Results](#results). Mutation runs count only in the mutation rows.
 
 `--mutation skip-idempotency`, `skip-inbox` or `commit-offset-first` starts the app with one test-only defect switched on, and the checker then has to report it. `--replay results/runs/<id>` reruns a recorded run with the same seeded workload and the same fault schedule, read from its `run.json`. Container timing differs from one run to the next, so a replay's history differs operation by operation from the original, and its outcome can differ too.
 

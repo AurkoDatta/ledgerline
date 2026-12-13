@@ -6,7 +6,8 @@ import java.util.Locale;
 
 /**
  * The table the harness prints at the end of a campaign: one line per run from its summary.json, then
- * the totals in the same words and figures as the README block.
+ * the totals in the same words and figures as the README block. Mutation runs appear only in the
+ * mutation rows, never in the run, transfer and violation totals.
  */
 public final class RunTable {
 
@@ -29,11 +30,10 @@ public final class RunTable {
                     reason == null ? "-" : reason));
         }
         out.append('\n');
-        line(out, "Runs (PASS / FAIL / INCONCLUSIVE)", ReadmeBlock.count(totals.passRuns()) + " / "
-                + ReadmeBlock.count(totals.failRuns()) + " / " + ReadmeBlock.count(totals.inconclusiveRuns())
-                + (totals.inconclusive().isEmpty() ? "" : "; inconclusive" + ReadmeBlock.reasons(totals.inconclusive())));
-        line(out, "Transfers across PASS runs", ReadmeBlock.count(totals.transfers()));
-        line(out, "Invariant violations", ReadmeBlock.count(totals.violations()));
+        // Mutation runs break the system on purpose and count only in the mutation rows, as in the README.
+        if (runs.stream().anyMatch(run -> run.text("mutation") == null)) {
+            headline(out, totals);
+        }
         Totals.Detection required = totals.requiredMutations();
         if (required.runs() > 0 || !required.inconclusive().isEmpty()) {
             line(out, "Mutation runs", ReadmeBlock.detectionText(required));
@@ -43,6 +43,14 @@ public final class RunTable {
             line(out, "Mutation runs, " + Totals.OPTIONAL_MUTATION, ReadmeBlock.detectionText(optional));
         }
         return out.toString();
+    }
+
+    private static void headline(StringBuilder out, Totals totals) {
+        line(out, "Runs (PASS / FAIL / INCONCLUSIVE)", ReadmeBlock.count(totals.passRuns()) + " / "
+                + ReadmeBlock.count(totals.failRuns()) + " / " + ReadmeBlock.count(totals.inconclusiveRuns())
+                + (totals.inconclusive().isEmpty() ? "" : "; inconclusive" + ReadmeBlock.reasons(totals.inconclusive())));
+        line(out, "Transfers across PASS runs", ReadmeBlock.count(totals.transfers()));
+        line(out, "Invariant violations", ReadmeBlock.count(totals.violations()));
     }
 
     private static void line(StringBuilder out, String measure, String result) {
