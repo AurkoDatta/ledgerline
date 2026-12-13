@@ -138,7 +138,7 @@ Grafana and Prometheus are off by default. Start them alongside the stack with:
 docker compose --profile observability up -d --wait
 ```
 
-Then open <http://localhost:3000> (user `admin`, password `dev-only-grafana`, a development default) and the Ledgerline dashboard, which shows transfers per second, p99 latency of `POST /v1/transfers` and reconciliation drift.
+Then open <http://localhost:3000> (user `admin`, password `dev-only-grafana`, a development default) and the Ledgerline dashboard, which shows transfers per second, p99 latency of `POST /v1/transfers`, and reconciliation drift both for the latest run and over time.
 
 ![Ledgerline dashboard under load: transfers per second, p99 transfer latency, the latest reconciliation drift in USD and the drift over time](docs/grafana-dashboard.png)
 
