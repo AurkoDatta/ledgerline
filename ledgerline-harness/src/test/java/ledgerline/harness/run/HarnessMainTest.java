@@ -82,7 +82,7 @@ class HarnessMainTest {
                 6                     INCONCLUSIVE         1,006           0  nemesis
                 7                     PASS                 1,007           0  -
 
-                Runs (PASS / FAIL / INCONCLUSIVE): 2 / 0 / 1; inconclusive: nemesis, seed 6
+                Runs (PASS / FAIL / INCONCLUSIVE): 2 / 0 / 1; inconclusive: fault not applied, seed 6
                 Transfers across PASS runs: 2,012
                 Invariant violations: 0
                 """);

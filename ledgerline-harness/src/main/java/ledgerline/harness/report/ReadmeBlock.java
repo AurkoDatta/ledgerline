@@ -132,7 +132,7 @@ final class ReadmeBlock {
         return String.join("; ", groups);
     }
 
-    /** For example ": nemesis, seeds 1030, 1037; drain-timeout, seed 6108", or nothing when the list is empty. */
+    /** For example ": fault not applied, seeds 1030, 1037; drain timeout, seed 6108", or nothing when the list is empty. */
     static String reasons(List<Totals.Inconclusive> inconclusive) {
         if (inconclusive.isEmpty()) {
             return "";
@@ -140,7 +140,7 @@ final class ReadmeBlock {
         Map<String, List<Long>> seeds = new LinkedHashMap<>();
         inconclusive.forEach(i -> seeds.computeIfAbsent(i.reason(), r -> new ArrayList<>()).add(i.seed()));
         return ": " + seeds.entrySet().stream()
-                .map(e -> e.getKey() + (e.getValue().size() == 1 ? ", seed " : ", seeds ")
+                .map(e -> REASONS.getOrDefault(e.getKey(), e.getKey()) + (e.getValue().size() == 1 ? ", seed " : ", seeds ")
                         + e.getValue().stream().map(String::valueOf).collect(Collectors.joining(", ")))
                 .collect(Collectors.joining("; "));
     }

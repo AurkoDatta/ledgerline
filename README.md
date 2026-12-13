@@ -140,7 +140,9 @@ docker compose --profile observability up -d --wait
 
 Then open <http://localhost:3000> (user `admin`, password `dev-only-grafana`, a development default) and the Ledgerline dashboard, which shows transfers per second, p99 latency of `POST /v1/transfers`, and reconciliation drift both for the latest run and over time.
 
-![Ledgerline dashboard under load: transfers per second, p99 transfer latency, the latest reconciliation drift in USD and the drift over time](docs/grafana-dashboard.png)
+![Ledgerline dashboard during a load run: transfers per second, p99 transfer latency, and reconciliation drift for the latest run and over time. Drift reads $4,800.00 in red because the run's settlement file had a deliberately planted break.](docs/grafana-dashboard.png)
+
+The red $4,800.00 is intended. This run reconciled against a settlement file with a deliberately planted break, to show the tile catching it. A file that matches the ledger reads $0.00 in green.
 
 Your ids and timestamps will differ. Stop the stack, including the dashboard if you started it, and delete its data with:
 
@@ -256,7 +258,7 @@ Under that rule the recorded run sustained 1,500 per second at a p99 of 31 ms. A
 <!-- results:begin -->
 | Measure | Result |
 |---|---|
-| Runs (PASS / FAIL / INCONCLUSIVE) | [48 / 0 / 2](results/runs); inconclusive: nemesis, seeds 1030, 1037 |
+| Runs (PASS / FAIL / INCONCLUSIVE) | [48 / 0 / 2](results/runs); inconclusive: fault not applied, seeds 1030, 1037 |
 | Transfers across PASS runs | [6,996,733](results/runs) |
 | Faults applied | [KILL 287, PAUSE 255, LATENCY 139, TIMEOUT 125, RESET_PEER 137, DOWN 137, DUPLICATE_BURST 286, REORDER_BURST 302](results/runs) |
 | Client operations ok / fail / indefinite | [7,342,397 / 130,225 / 47,574](results/runs) |
