@@ -35,4 +35,24 @@ class ScheduleCodecTest {
                 .hasMessageContaining("durationMs");
         assertThatThrownBy(() -> ScheduleCodec.fromJson("{}")).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void rejectsValuesOfTheWrongShape() {
+        String entry = "{\"atMs\":1,\"durationMs\":0,\"kind\":\"KILL\",\"params\":{},\"target\":\"api\"}";
+        List<String> malformed = List.of(
+                entry.replace("\"atMs\":1", "\"atMs\":-5"),
+                entry.replace("\"atMs\":1", "\"atMs\":1.5"),
+                entry.replace("\"atMs\":1", "\"atMs\":\"soon\""),
+                entry.replace("\"atMs\":1", "\"atMs\":99999999999999999999"),
+                entry.replace("\"durationMs\":0", "\"durationMs\":-1"),
+                entry.replace("\"KILL\"", "5"),
+                entry.replace("\"api\"", "42"),
+                entry.replace("{}", "7"),
+                "7");
+        for (String element : malformed) {
+            assertThatThrownBy(() -> ScheduleCodec.fromJson("[" + element + "]"))
+                    .as(element)
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
 }
