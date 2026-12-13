@@ -105,7 +105,7 @@ final class ReadmeBlock {
         if (!Totals.hasVerdict(run)) {
             return Totals.NO_VERDICT;
         }
-        return run.field("mutationDetected").asBoolean() ? "detected" : "not detected";
+        return Totals.detected(run) ? "detected" : "not detected";
     }
 
     private static String runList(List<ResultFile> runs) {

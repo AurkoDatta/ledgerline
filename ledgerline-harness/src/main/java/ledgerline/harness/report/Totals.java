@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Sums over the committed runs. Mutation runs break the system on purpose, so they are counted
@@ -95,10 +96,23 @@ record Totals(
         if (!hasVerdict(run)) {
             return new Detection(0, 0, List.of(Inconclusive.of(run)));
         }
-        return new Detection(1, run.field("mutationDetected").asBoolean() ? 1 : 0, List.of());
+        return new Detection(1, detected(run) ? 1 : 0, List.of());
     }
 
     static boolean hasVerdict(ResultFile run) {
-        return !outcome(run, "INCONCLUSIVE") && !run.field("mutationDetected").isNull();
+        return !outcome(run, "INCONCLUSIVE") && !mutationDetected(run).isNull();
+    }
+
+    static boolean detected(ResultFile run) {
+        return mutationDetected(run).asBoolean();
+    }
+
+    /** true, false or null; anything else fails by file name rather than counting as a miss. */
+    private static JsonNode mutationDetected(ResultFile run) {
+        JsonNode node = run.field("mutationDetected");
+        if (!node.isBoolean() && !node.isNull()) {
+            throw new IllegalStateException(run.path() + " field mutationDetected is not true, false or null");
+        }
+        return node;
     }
 }

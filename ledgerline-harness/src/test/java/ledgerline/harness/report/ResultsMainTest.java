@@ -190,6 +190,28 @@ class ResultsMainTest {
         assertThat(results().get("mutation").get("byKind").get("skip-inbox").get("runs").asInt()).isZero();
     }
 
+    @Test
+    void anInconclusiveMutationRunIsLeftOutEvenWhenItsVerdictIsFalse() throws IOException {
+        Path summary = repo.resolve("results/runs/20261205T103500Z-5/summary.json");
+        Files.writeString(summary, Files.readString(summary)
+                .replace("\"outcome\": \"PASS\"", "\"outcome\": \"INCONCLUSIVE\"")
+                .replace("\"inconclusiveReason\": null", "\"inconclusiveReason\": \"harness-error\""));
+        generate(FIXED);
+        assertThat(read("README.md"))
+                .contains("| Mutation runs | [violations detected in 1 of 1](results/runs); 1 inconclusive: harness-error, seed 5 |")
+                .contains("INCONCLUSIVE (harness-error), mutation skip-inbox, no verdict\n");
+        assertThat(results().get("mutation").get("byKind").get("skip-inbox").get("runs").asInt()).isZero();
+    }
+
+    @Test
+    void aVerdictThatIsNotTrueFalseOrNullFailsNamingTheFile() throws IOException {
+        Path summary = repo.resolve("results/runs/20261205T103500Z-5/summary.json");
+        Files.writeString(summary, Files.readString(summary)
+                .replace("\"mutationDetected\": false", "\"mutationDetected\": \"yes\""));
+        assertThatThrownBy(() -> generate(FIXED)).hasMessageContaining("20261205T103500Z-5")
+                .hasMessageContaining("mutationDetected");
+    }
+
     private static List<Long> seeds(JsonNode inconclusive) {
         return inconclusive.valueStream().map(run -> run.get("seed").asLong()).toList();
     }

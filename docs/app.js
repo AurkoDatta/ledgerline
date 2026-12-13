@@ -27,7 +27,9 @@ const REASONS = {
   'nemesis': 'fault not applied',
   'drain-timeout': 'drain timeout',
   'history-truncated': 'history truncated',
+  'harness-error': 'harness error',
 };
+const SEEDS_PER_REASON = 3;
 const ORDER = { FAIL: 0, INCONCLUSIVE: 1, PASS: 2 };
 const MARKS = {
   PASS: ['M1.5 6.5 4.5 9.5 10.5 2.5'],
@@ -111,6 +113,7 @@ function findings(data, seeded) {
 function basis(data) {
   const { inconclusiveRuns: open, failRuns } = data.headline;
   const { runs: tried, detected } = data.mutation;
+  const notCounted = (data.mutation.inconclusive ?? []).length;
   const sentences = [
     link(RUNS_FOLDER, runs(open)),
     open === 1
@@ -118,15 +121,20 @@ function basis(data) {
       : ' ended inconclusive and are excluded from the transfer count; each is listed in note 1 with its reason. ',
     link(RUNS_FOLDER, runs(failRuns)), ' failed.',
   ];
-  if (tried > 0) {
+  if (tried === 0 && notCounted > 0) {
+    sentences.push(' Builds with idempotency or inbox dedupe switched off ran ',
+      el('b', {}, link(RUNS_FOLDER, notCounted === 1 ? '1 time' : `${count(notCounted)} times`)),
+      ', and none reached a verdict (note 5).');
+  } else if (tried > 0) {
     sentences.push(' Builds with idempotency or inbox dedupe switched off were caught in ',
-      link(RUNS_FOLDER, `${count(detected)} of ${count(tried)}`), ` ${tried === 1 ? 'run' : 'runs'}`);
+      link(RUNS_FOLDER, `${count(detected)} of ${count(tried)}`),
+      tried === 1 ? ' run that reached a verdict' : ' runs that reached a verdict');
     if (detected < tried) {
       sentences.push(' and missed in ', el('b', { class: 'bad' }, count(tried - detected)));
     }
-    const open = (data.mutation.inconclusive ?? []).length;
-    if (open > 0) {
-      sentences.push(`; ${runs(open)} without a verdict ${open === 1 ? 'is' : 'are'} left out of that count`);
+    if (notCounted > 0) {
+      sentences.push('; ', el('b', {}, `${count(notCounted)} more`),
+        notCounted === 1 ? ' ended inconclusive and is not counted' : ' ended inconclusive and are not counted');
     }
     sentences.push(' (note 5).');
   }
@@ -214,39 +222,54 @@ function renderKeys(data) {
 
 // A run without a verdict (inconclusive, or mutationDetected null) is neither caught nor missed.
 const hasVerdict = (run) => run.outcome !== 'INCONCLUSIVE' && run.mutationDetected !== null;
-const seedList = (list) => list.flatMap((run, i) => [i > 0 ? ', ' : '', link(run.link, String(run.seed), { class: 'id' })]);
+const seedLink = (run) => link(run.link, String(run.seed), { class: 'id' });
+const joined = (parts) => parts.flatMap((part, i) => [i > 0 ? ', ' : '', part]);
 
-function missed(data, kind) {
-  const misses = data.runs.filter((run) => run.mutation === kind && hasVerdict(run) && run.mutationDetected !== true);
+function missed(misses) {
   if (misses.length === 0) return [];
   if (misses.length === 1) {
-    return ['. Missed in ', el('b', {}, link(misses[0].link, runs(1))), ', seed ',
-      el('span', { class: 'id' }, String(misses[0].seed)), '.'];
+    return ['. Missed in ', el('b', {}, link(misses[0].link, runs(1))), ', seed ', seedLink(misses[0]), '.'];
   }
-  return ['. Missed in ', el('b', {}, runs(misses.length)), ', seeds ', ...seedList(misses), '.'];
+  return ['. Missed in ', el('b', {}, runs(misses.length)), ', seeds ', ...joined(misses.map(seedLink)), '.'];
 }
 
-/** Runs without a verdict, by reason, each with its seeds: ". Inconclusive in 2 runs (drain timeout, seeds 6108, 6112)." */
-function noVerdict(data, kind) {
-  const open = data.runs.filter((run) => run.mutation === kind && !hasVerdict(run));
-  if (open.length === 0) return [];
+/** At most three seeds for one reason, then "and N more" linking to the runs folder. */
+function seedsFor(list) {
+  const shown = joined(list.slice(0, SEEDS_PER_REASON).map(seedLink));
+  const rest = list.length - SEEDS_PER_REASON;
+  return [list.length === 1 ? 'seed ' : 'seeds ', ...shown,
+    ...(rest > 0 ? [' and ', link(RUNS_FOLDER, `${count(rest)} more`)] : [])];
+}
+
+/** "Not counted: 2 inconclusive (drain timeout), seeds a, b; 1 (setup failed), seed c." on its own line. */
+function notCounted(open) {
+  if (open.length === 0) return null;
   const byReason = new Map();
   open.forEach((run) => {
     const reason = REASONS[run.inconclusiveReason] ?? run.inconclusiveReason ?? 'no verdict';
     byReason.set(reason, [...(byReason.get(reason) ?? []), run]);
   });
-  const groups = [...byReason].flatMap(([reason, list], i) => [i > 0 ? '; ' : '', `${reason}, ${list.length === 1 ? 'seed' : 'seeds'} `,
-    ...seedList(list)]);
-  return ['. Inconclusive in ', el('b', {}, runs(open.length)), ', outside the count (', ...groups, ').'];
+  const groups = [...byReason].flatMap(([reason, list], i) => [
+    i === 0 ? `${count(list.length)} inconclusive (${reason}), ` : `; ${count(list.length)} (${reason}), `,
+    ...seedsFor(list)]);
+  return el('span', { class: 'not-counted' }, 'Not counted: ', ...groups, '.');
 }
 
 function mutationRow(data, [kind, what]) {
-  const { runs: tried, detected } = data.mutation.byKind[kind];
-  const state = tried === 0 ? 'INCONCLUSIVE' : (detected === tried ? 'PASS' : 'FAIL');
+  const own = data.runs.filter((run) => run.mutation === kind);
+  const concluded = own.filter(hasVerdict);
+  const open = own.filter((run) => !hasVerdict(run));
+  const misses = concluded.filter((run) => run.mutationDetected !== true);
+  const tried = concluded.length;
+  const detected = tried - misses.length;
+  const figure = tried === 0
+    ? mark('INCONCLUSIVE', NONE)
+    : mark(misses.length === 0 ? 'PASS' : 'FAIL', link(RUNS_FOLDER, `${count(detected)} of ${count(tried)}`));
+  const sub = open.length > 0 ? el('span', { class: 'caught-sub' }, `${count(open.length)} inconclusive`) : null;
   return el('tr', {},
     el('td', {}, el('code', {}, kind), kind === OPTIONAL_MUTATION ? el('span', { class: 'reason' }, ' (optional)') : null),
-    el('td', {}, mark(state, link(RUNS_FOLDER, `${count(detected)} of ${count(tried)}`))),
-    el('td', { class: 'l' }, what, ...missed(data, kind), ...noVerdict(data, kind)));
+    el('td', {}, figure, sub),
+    el('td', { class: 'l' }, what, ...missed(misses), notCounted(open)));
 }
 
 function renderMutations(data) {
