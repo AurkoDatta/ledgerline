@@ -1,10 +1,12 @@
 package ledgerline.harness.schedule;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -56,8 +58,8 @@ public final class ScheduleCodec {
         }
         long atMs = millis(node, "atMs");
         long durationMs = millis(node, "durationMs");
-        FaultKind kind = FaultKind.valueOf(text(node, "kind"));
-        String target = text(node, "target");
+        FaultKind kind = kind(node);
+        String target = target(node);
         JsonNode values = require(node, "params");
         if (!values.isObject()) {
             throw new IllegalArgumentException("schedule params must be an object, got " + values);
@@ -65,6 +67,26 @@ public final class ScheduleCodec {
         Map<String, Object> params = new LinkedHashMap<>();
         values.properties().forEach(p -> params.put(p.getKey(), value(p.getValue())));
         return new FaultEntry(atMs, kind, target, durationMs, Map.copyOf(params));
+    }
+
+    private static FaultKind kind(JsonNode node) {
+        String name = text(node, "kind");
+        return Arrays.stream(FaultKind.values()).filter(k -> k.name().equals(name)).findFirst()
+                .orElseThrow(() -> unknown("kind",
+                        Arrays.stream(FaultKind.values()).map(Enum::name).collect(Collectors.joining(", ")), name));
+    }
+
+    private static String target(JsonNode node) {
+        String name = text(node, "target");
+        if (!ScheduleGenerator.TARGETS.contains(name)) {
+            throw unknown("target", String.join(", ", ScheduleGenerator.TARGETS), name);
+        }
+        return name;
+    }
+
+    private static IllegalArgumentException unknown(String field, String allowed, String got) {
+        return new IllegalArgumentException(
+                "schedule " + field + " must be one of " + allowed + ", got \"" + got + "\"");
     }
 
     private static long millis(JsonNode node, String field) {

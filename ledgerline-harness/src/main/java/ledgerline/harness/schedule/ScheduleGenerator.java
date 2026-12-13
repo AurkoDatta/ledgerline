@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.SplittableRandom;
+import java.util.stream.Stream;
 
 /**
  * Builds a fault schedule from a seed. Process faults and link faults each fill one slot, so at
@@ -23,6 +24,9 @@ public final class ScheduleGenerator {
             List.of("client_api", "api_pg", "relay_pg", "consumer_pg", "relay_kafka", "consumer_kafka");
     private static final List<String> STREAMS = List.of("both", "upstream", "downstream");
     private static final String TOPIC = "ledger.transfer-posted.v1";
+
+    /** Every target a schedule may name. */
+    static final List<String> TARGETS = Stream.of(PROCESSES, LINKS, List.of(TOPIC)).flatMap(List::stream).toList();
 
     private static final long MIN_DURATION_MS = 2_000;
 

@@ -37,11 +37,30 @@ class ScheduleCodecTest {
     }
 
     @Test
+    void namesTheAllowedKindsAndTargets() {
+        String entry = "{\"atMs\":1,\"durationMs\":0,\"kind\":\"KILL\",\"params\":{},\"target\":\"api\"}";
+        assertThatThrownBy(() -> ScheduleCodec.fromJson("[" + entry.replace("KILL", "FIRE") + "]"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("schedule kind must be one of KILL, PAUSE, LATENCY, TIMEOUT, RESET_PEER, DOWN, "
+                        + "DUPLICATE_BURST, REORDER_BURST, got \"FIRE\"");
+        for (String target : List.of("", "host_kafka", "API")) {
+            assertThatThrownBy(() -> ScheduleCodec.fromJson("[" + entry.replace("\"api\"", "\"" + target + "\"") + "]"))
+                    .as(target)
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageStartingWith("schedule target must be one of postgres, api, relay, consumer, ")
+                    .hasMessageEndingWith("got \"" + target + "\"");
+        }
+    }
+
+    @Test
     void rejectsValuesOfTheWrongShape() {
         String entry = "{\"atMs\":1,\"durationMs\":0,\"kind\":\"KILL\",\"params\":{},\"target\":\"api\"}";
         List<String> malformed = List.of(
                 entry.replace("\"atMs\":1", "\"atMs\":-5"),
                 entry.replace("\"atMs\":1", "\"atMs\":1.5"),
+                entry.replace("\"atMs\":1", "\"atMs\":1.0"),
+                entry.replace("\"atMs\":1", "\"atMs\":1e3"),
+                entry.replace("\"durationMs\":0", "\"durationMs\":1.0"),
                 entry.replace("\"atMs\":1", "\"atMs\":\"soon\""),
                 entry.replace("\"atMs\":1", "\"atMs\":99999999999999999999"),
                 entry.replace("\"durationMs\":0", "\"durationMs\":-1"),
