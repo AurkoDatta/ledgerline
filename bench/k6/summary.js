@@ -8,9 +8,17 @@ export const stepName = (tps) => `rate_${tps}`;
 /** The step's warm-up runs as its own scenario just before it, at the same rate, so its drops stay apart. */
 export const warmUpName = (tps) => `rate_${tps}_warmup`;
 
-/** Arrival-rate VUs for a step: enough for half a second of requests in flight, and up to a full second. */
+// Each VU costs k6 about 0.8 MB. Past these caps an overloaded step drops iterations, which disqualifies it,
+// instead of k6 growing until the Docker VM runs out of memory and kills it.
+const MAX_PREALLOCATED_VUS = 2000;
+const MAX_VUS = 2500;
+
+/** Arrival-rate VUs for a step: half a second of requests in flight, up to a full second, both capped. */
 export function vus(tps) {
-  return { preAllocatedVUs: Math.max(50, Math.ceil(tps * 0.5)), maxVUs: Math.max(100, tps) };
+  return {
+    preAllocatedVUs: Math.min(Math.max(50, Math.ceil(tps * 0.5)), MAX_PREALLOCATED_VUS),
+    maxVUs: Math.min(Math.max(100, tps), MAX_VUS),
+  };
 }
 
 export function parseSteps(text) {

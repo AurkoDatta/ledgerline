@@ -116,6 +116,16 @@ test('a step whose warm-up is missing from the summary is an error', () => {
 
 test('each step pre-allocates half a second of requests and may grow to a full second', () => {
   assert.deepEqual(vus(1000), { preAllocatedVUs: 500, maxVUs: 1000 });
-  assert.deepEqual(vus(4000), { preAllocatedVUs: 2000, maxVUs: 4000 });
+  assert.deepEqual(vus(2000), { preAllocatedVUs: 1000, maxVUs: 2000 });
   assert.deepEqual(vus(20), { preAllocatedVUs: 50, maxVUs: 100 });
+});
+
+test('VUs are capped at 2000 pre-allocated and 2500 in all, whatever the rate', () => {
+  assert.deepEqual(vus(4000), { preAllocatedVUs: 2000, maxVUs: 2500 });
+  assert.deepEqual(vus(5000), { preAllocatedVUs: 2000, maxVUs: 2500 });
+  assert.deepEqual(vus(100000), { preAllocatedVUs: 2000, maxVUs: 2500 });
+  for (let tps = 1; tps <= 20000; tps += 37) {
+    const { preAllocatedVUs, maxVUs } = vus(tps);
+    assert.ok(preAllocatedVUs <= maxVUs && maxVUs <= 2500 && preAllocatedVUs <= 2000, `rate ${tps}`);
+  }
 });
