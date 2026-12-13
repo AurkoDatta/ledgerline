@@ -171,6 +171,11 @@ final class DeliveryTopology implements AutoCloseable {
         awaitHealthy(name);
     }
 
+    /** Freezes every process in the container (docker pause); a later SIGKILL ends it where it stopped. */
+    void pause(String name) {
+        docker.pauseContainerCmd(apps.get(name).getContainerId()).exec();
+    }
+
     /** A graceful stop that keeps the container, so it can be started again. */
     void stopApp(String name) {
         docker.stopContainerCmd(apps.get(name).getContainerId()).withTimeout(10).exec();
