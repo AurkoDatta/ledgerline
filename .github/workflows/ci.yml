@@ -23,6 +23,8 @@ jobs:
           cache: maven
       - name: Build and test
         run: ./mvnw -B verify
+      - name: Results page test
+        run: node --test ledgerline-harness/src/test/js/results-page.test.mjs
 
   harness-smoke:
     # One 30-second harness run with kills and latency only, apart from verify so its time stays visible.
