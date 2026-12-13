@@ -262,7 +262,7 @@ Under that rule the recorded run sustained 1,500 per second at a p99 of 31 ms. A
 | Client operations ok / fail / indefinite | [7,342,397 / 130,225 / 47,574](results/runs) |
 | Keys still indefinite after retries: total, applied, not applied | [8,831, 866, 7,965](results/runs) |
 | Invariant violations | [0](results/runs) |
-| Mutation runs | [violations detected in 38 of 38 runs that reached a verdict](results/runs); 2 inconclusive: drain-timeout, seeds 6108, 6112 |
+| Mutation runs | [violations detected in 38 of 38 runs that reached a verdict](results/runs); 2 inconclusive (drain timeout), seeds 6108, 6112 |
 | Mutation runs, commit-offset-first | [violations detected in 9 of 10 runs that reached a verdict](results/runs) |
 | Sustained transfers per second and client-side p99 | [1,500 per second, p99 31 ms](results/bench/20261213T125351Z/settings.json) on Apple M4 Pro, 24 GB; Docker VM 14 CPUs, 8 GiB; API pool 32 |
 
