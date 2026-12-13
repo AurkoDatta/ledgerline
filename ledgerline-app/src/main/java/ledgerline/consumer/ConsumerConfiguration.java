@@ -46,6 +46,7 @@ class ConsumerConfiguration {
                 () -> TransferPostedTopic.ensureExists(bootstrap),
                 transactions,
                 new BatchApplier(downstream, json, mutations.skipInbox()),
-                meters);
+                meters,
+                mutations.commitOffsetFirst());
     }
 }

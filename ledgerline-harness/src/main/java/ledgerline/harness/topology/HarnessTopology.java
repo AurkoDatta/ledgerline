@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.concurrent.Future;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
@@ -64,6 +65,11 @@ public final class HarnessTopology implements AutoCloseable {
             "CONSUMER", "harness-consumer", "CHECKER", "harness-checker");
     private static final Duration READY_TIMEOUT = Duration.ofSeconds(120);
     private static final Duration POLL = Duration.ofMillis(100);
+    private static final Duration DRAIN_REPORT = Duration.ofSeconds(15);
+    private static final Duration DRAIN_POLL = Duration.ofSeconds(1);
+    /** Matches max.poll.interval.ms: a killed consumer's restart and session timeout can hold lag still longer than 30 s. */
+    public static final Duration DRAIN_STALL = Duration.ofSeconds(60);
+    public static final Duration DRAIN_CAP = Duration.ofMinutes(10);
 
     private final Network network = Network.newNetwork();
     private final DockerClient docker = DockerClientFactory.instance().client();
@@ -415,6 +421,62 @@ public final class HarnessTopology implements AutoCloseable {
             sleep(Duration.ofMillis(250));
         }
         return false;
+    }
+
+    /**
+     * The harness run's drain: done when in-flight, unpublished and lag are all 0 in one poll; over as
+     * stalled after 60 s without a new low of their sum, or at a 10 minute cap. Polls every second and
+     * reports where it stands every 15 s and when it gives up, so a slow drain is told from a stuck one.
+     */
+    public boolean drainUntilQuiet(LongSupplier clientInFlight, Consumer<String> progress) {
+        long started = System.nanoTime();
+        DrainWatch watch = new DrainWatch(DRAIN_STALL, DRAIN_CAP, started);
+        long nextReport = started + DRAIN_REPORT.toNanos();
+        while (true) {
+            DrainWatch.State state = watch.observe(clientInFlight.getAsLong(), readOrNull(this::unpublished),
+                    readOrNull(this::consumerLag), System.nanoTime());
+            switch (state) {
+                case DRAINED -> {
+                    return true;
+                }
+                case STALLED, CAPPED -> {
+                    progress.accept("gave up, " + (state == DrainWatch.State.STALLED
+                            ? "no new low for " + DRAIN_STALL.toSeconds() + " s"
+                            : "cap of " + DRAIN_CAP.toMinutes() + " min reached") + ": "
+                            + drainState(clientInFlight, started));
+                    return false;
+                }
+                case DRAINING -> {
+                    if (System.nanoTime() >= nextReport) {
+                        progress.accept(drainState(clientInFlight, started));
+                        nextReport += DRAIN_REPORT.toNanos();
+                    }
+                    sleep(DRAIN_POLL);
+                }
+            }
+        }
+    }
+
+    private static Long readOrNull(LongSupplier read) {
+        try {
+            return read.getAsLong();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private String drainState(LongSupplier clientInFlight, long startedNanos) {
+        return "after " + (System.nanoTime() - startedNanos) / 1_000_000_000 + " s: client in flight "
+                + clientInFlight.getAsLong() + ", outbox unpublished " + readOrError(this::unpublished)
+                + ", consumer lag " + readOrError(this::consumerLag);
+    }
+
+    private static String readOrError(LongSupplier read) {
+        try {
+            return Long.toString(read.getAsLong());
+        } catch (RuntimeException e) {
+            return "unreadable (" + e.getClass().getSimpleName() + ")";
+        }
     }
 
     /**

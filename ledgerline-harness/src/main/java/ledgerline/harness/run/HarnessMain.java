@@ -30,7 +30,8 @@ public final class HarnessMain {
               --seed S        64-bit seed of the first run; run i uses S + i
                               (default: picked at start and written to run.json)
               --duration D    fault window per run, seconds or minutes, 1s to 60m (default 120s)
-              --mutation M    start the app with a mutation switch: skip-idempotency or skip-inbox
+              --mutation M    start the app with a mutation switch: skip-idempotency, skip-inbox or
+                              commit-offset-first
               --replay DIR    rerun one recorded run from its run.json; takes no other option
               --help, -h      print this text
 

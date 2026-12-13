@@ -56,7 +56,6 @@ final class HarnessRun {
 
     static final Duration WARM_UP = Duration.ofSeconds(10);
     static final Duration HEAL_SETTLE = Duration.ofSeconds(5);
-    static final Duration DRAIN_TIMEOUT = Duration.ofSeconds(120);
     /** Generous: one restart can wait up to two minutes for a process to answer. */
     static final Duration END_GRACE = Duration.ofMinutes(3);
     private static final DateTimeFormatter RUN_ID_TIME =
@@ -272,7 +271,8 @@ final class HarnessRun {
             // Every scheduled fault has ended by now; heal still sweeps everything in case one did not.
             Nemesis healer = new Nemesis(topology, bursts(replayer), faults, plan.scheduleSeed());
             phases.healErrors = healer.healAll(HEAL_SETTLE);
-            phases.drained = topology.drain(client::inFlight, DRAIN_TIMEOUT);
+            phases.drained = topology.drainUntilQuiet(client::inFlight,
+                    line -> err.println("harness: run " + dir.getFileName() + " drain " + line));
             phases.drainAttempted = true;
             history.close();
             phases.history = Optional.of(HistoryReader.read(historyFile));

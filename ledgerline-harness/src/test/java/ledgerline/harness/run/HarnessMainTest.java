@@ -153,7 +153,7 @@ class HarnessMainTest {
             "--duration,61m                        | --duration must be",
             "--duration,120                        | --duration must be",
             "--duration,1h                         | --duration must be",
-            "--mutation,skip-everything            | --mutation must be one of [skip-idempotency, skip-inbox]",
+            "--mutation,skip-everything            | --mutation must be one of [skip-idempotency, skip-inbox, commit-offset-first]",
             "--replay,                             | --replay needs a run directory",
             "--runs                                | --runs needs a value",
             "--runs,1,--runs,2                     | --runs given more than once",

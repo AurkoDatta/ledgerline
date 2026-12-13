@@ -89,6 +89,21 @@ class InboxConsumerIT extends ConsumerIntegrationTest {
     }
 
     @Test
+    void aRefusedRecordWithoutAnEventIdHeaderGetsItsInboxRowFromThePayload() {
+        Event refused = Event.random(11);
+        byte[] value = refused.payload().replace("2026-12-01T10:00:00.123Z", "+999999999-12-31T23:59:59Z")
+                .getBytes(StandardCharsets.UTF_8);
+        Event after = Event.random(6);
+
+        send(refused.transferId().toString(), null, value, 2);
+        send(after.transferId().toString(), after.eventId(), after.payload().getBytes(StandardCharsets.UTF_8), 2);
+
+        awaitTrue("event after the refused one applied", () -> activityRows(after.eventId()) == 2);
+        assertThat(inboxRows(refused.eventId())).as("inbox row keyed by the payload's eventId").isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM downstream.dead_letter WHERE raw_value = ?", value)).isEqualTo(1);
+    }
+
+    @Test
     void aDatabaseErrorRollsBackAndTheBatchIsRetriedFromItsFirstOffset() throws Exception {
         Event event = Event.random(42);
         try (Connection owner = LedgerlinePostgres.connect("ledgerline_owner");
