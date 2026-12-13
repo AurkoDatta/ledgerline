@@ -215,6 +215,8 @@ function renderKeys(data) {
   let result;
   if (unsettled === 0) {
     result = ['No key was still indefinite after retries, so the checker had none to look up.'];
+  } else if (multiple === 0 && unsettled === 1) {
+    result = ['There was ', el('b', {}, count(unsettled)), ' such key, and it resolved to exactly one outcome.'];
   } else if (multiple === 0) {
     result = ['All ', el('b', {}, count(unsettled)), ' resolved to exactly one outcome.'];
   } else {

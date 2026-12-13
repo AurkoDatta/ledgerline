@@ -35,4 +35,14 @@ class RunTableTest {
                 .contains("Mutation runs: violations detected in 2 of 2 runs that reached a verdict; "
                         + "2 inconclusive: drain-timeout, seeds 6108, 6112\n");
     }
+
+    @Test
+    void aMutationCampaignWithNoVerdictIsNotPrintedAsZeroOfZero() {
+        String table = RunTable.render(List.of(
+                RUNS.resolve("20261213T060250Z-6108"), RUNS.resolve("20261213T061823Z-6112")));
+
+        assertThat(table)
+                .contains("Mutation runs: no run reached a verdict; 2 inconclusive (drain timeout), seeds 6108, 6112\n")
+                .doesNotContain("0 of 0");
+    }
 }

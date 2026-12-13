@@ -203,6 +203,70 @@ class ResultsMainTest {
         assertThat(results().get("mutation").get("byKind").get("skip-inbox").get("runs").asInt()).isZero();
     }
 
+    /** Writes a mutation run that ended without a verdict, based on the fixture's run 4. */
+    private void unverdicted(int seed, String mutation, String reason) throws IOException {
+        Path folder = repo.resolve("results/runs/20261205T11%02d00Z-%d".formatted(seed, seed));
+        Files.createDirectories(folder);
+        Files.writeString(folder.resolve("summary.json"), read("results/runs/20261205T103000Z-4/summary.json")
+                .replace("\"seed\": 4", "\"seed\": " + seed)
+                .replace("\"skip-idempotency\"", "\"" + mutation + "\"")
+                .replace("\"outcome\": \"FAIL\"", "\"outcome\": \"INCONCLUSIVE\"")
+                .replace("\"inconclusiveReason\": null", "\"inconclusiveReason\": \"" + reason + "\"")
+                .replace("\"mutationDetected\": true", "\"mutationDetected\": null"));
+    }
+
+    private void removeRun(String name) throws IOException {
+        Files.delete(repo.resolve("results/runs/" + name + "/summary.json"));
+        Files.delete(repo.resolve("results/runs/" + name));
+    }
+
+    /** Replaces both mutation runs of the fixture with runs that ended without a verdict. */
+    private void onlyUnverdictedMutationRuns(String reason, int... seeds) throws IOException {
+        for (int seed : seeds) {
+            unverdicted(seed, "skip-inbox", reason);
+        }
+        removeRun("20261205T103000Z-4");
+        removeRun("20261205T103500Z-5");
+    }
+
+    @Test
+    void whenNoMutationRunReachedAVerdictTheRowSaysSoWithReasonAndSeed() throws IOException {
+        onlyUnverdictedMutationRuns("drain-timeout", 6, 7);
+        generate(FIXED);
+        assertThat(read("README.md"))
+                .contains("| Mutation runs | [no run reached a verdict](results/runs); "
+                        + "2 inconclusive (drain timeout), seeds 6, 7 |")
+                .doesNotContain("0 of 0");
+    }
+
+    @Test
+    void seedsWithoutAVerdictAreGroupedByReasonWithAtMostThreeEach() throws IOException {
+        unverdicted(11, "skip-inbox", "setup");
+        onlyUnverdictedMutationRuns("drain-timeout", 6, 7, 8, 9, 10);
+        generate(FIXED);
+        assertThat(read("README.md")).contains("| Mutation runs | [no run reached a verdict](results/runs); "
+                + "5 inconclusive (drain timeout), seeds 6, 7, 8 and 2 more; 1 (setup failed), seed 11 |");
+    }
+
+    @Test
+    void withNoMutationRunsTheRowSaysThereAreNoneYet() throws IOException {
+        removeRun("20261205T103000Z-4");
+        removeRun("20261205T103500Z-5");
+        generate(FIXED);
+        assertThat(read("README.md"))
+                .contains("| Mutation runs | [no mutation runs yet](results/runs) |")
+                .doesNotContain("0 of 0")
+                .doesNotContain("Mutation runs, commit-offset-first");
+    }
+
+    @Test
+    void theOptionalRowAlsoSaysWhenNoRunReachedAVerdict() throws IOException {
+        unverdicted(6, "commit-offset-first", "harness-error");
+        generate(FIXED);
+        assertThat(read("README.md")).contains("| Mutation runs, commit-offset-first | "
+                + "[no run reached a verdict](results/runs); 1 inconclusive (harness error), seed 6 |");
+    }
+
     @Test
     void aVerdictThatIsNotTrueFalseOrNullFailsNamingTheFile() throws IOException {
         Path summary = repo.resolve("results/runs/20261205T103500Z-5/summary.json");

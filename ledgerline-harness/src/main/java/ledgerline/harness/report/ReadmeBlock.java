@@ -10,6 +10,14 @@ import java.util.stream.Collectors;
 /** The results table in the README, between two markers that are the only part rewritten. */
 final class ReadmeBlock {
 
+    private static final int SEEDS_PER_REASON = 3;
+    /** The same labels as REASONS in docs/app.js. */
+    private static final Map<String, String> REASONS = Map.of(
+            "setup", "setup failed",
+            "nemesis", "fault not applied",
+            "drain-timeout", "drain timeout",
+            "history-truncated", "history truncated",
+            "harness-error", "harness error");
     private static final String BEGIN = "<!-- results:begin -->";
     private static final String END = "<!-- results:end -->";
     /** Totals come from many files, so they link to the directory that holds them all. */
@@ -64,6 +72,9 @@ final class ReadmeBlock {
 
     /** Runs without a verdict stay outside "X of Y" and follow it with their reasons and seeds. */
     private static String detection(Totals.Detection d) {
+        if (d.runs() == 0 && d.inconclusive().isEmpty()) {
+            return link("no mutation runs yet");
+        }
         return link(detectionFigure(d)) + detectionRest(d);
     }
 
@@ -73,6 +84,9 @@ final class ReadmeBlock {
     }
 
     private static String detectionFigure(Totals.Detection d) {
+        if (d.runs() == 0) {
+            return "no run reached a verdict";
+        }
         return "violations detected in " + count(d.detected()) + " of " + count(d.runs())
                 + (d.runs() == 1 ? " run" : " runs") + " that reached a verdict";
     }
@@ -81,7 +95,27 @@ final class ReadmeBlock {
         if (d.inconclusive().isEmpty()) {
             return "";
         }
+        if (d.runs() == 0) {
+            return "; " + notCounted(d.inconclusive());
+        }
         return "; " + count(d.inconclusive().size()) + " inconclusive" + reasons(d.inconclusive());
+    }
+
+    /** The results page's words: "2 inconclusive (drain timeout), seeds 6108, 6112; 1 (setup failed), seed 9". */
+    private static String notCounted(List<Totals.Inconclusive> inconclusive) {
+        Map<String, List<Long>> seeds = new LinkedHashMap<>();
+        inconclusive.forEach(i -> seeds
+                .computeIfAbsent(REASONS.getOrDefault(i.reason(), i.reason()), r -> new ArrayList<>())
+                .add(i.seed()));
+        List<String> groups = new ArrayList<>();
+        seeds.forEach((reason, list) -> {
+            int rest = list.size() - SEEDS_PER_REASON;
+            groups.add(count(list.size()) + (groups.isEmpty() ? " inconclusive" : "") + " (" + reason + "), "
+                    + (list.size() == 1 ? "seed " : "seeds ")
+                    + list.stream().limit(SEEDS_PER_REASON).map(String::valueOf).collect(Collectors.joining(", "))
+                    + (rest > 0 ? " and " + count(rest) + " more" : ""));
+        });
+        return String.join("; ", groups);
     }
 
     /** For example ": nemesis, seeds 1030, 1037; drain-timeout, seed 6108", or nothing when the list is empty. */
