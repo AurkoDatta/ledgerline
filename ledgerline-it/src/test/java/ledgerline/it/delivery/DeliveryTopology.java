@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
 
@@ -310,16 +311,34 @@ final class DeliveryTopology implements AutoCloseable {
         }
     }
 
-    /** Waits until nothing is unpublished and the consumer group has no lag. */
+    /**
+     * Waits until nothing is unpublished and the consumer group has no lag. A read that fails counts as
+     * not drained yet, so Kafka or Postgres out of reach for a moment does not end the wait.
+     */
     void drain() {
         long deadline = System.nanoTime() + DRAIN_TIMEOUT.toNanos();
+        RuntimeException lastError = null;
         while (System.nanoTime() < deadline) {
-            if (unpublished() == 0 && consumerLag() == 0) {
-                return;
+            try {
+                if (unpublished() == 0 && consumerLag() == 0) {
+                    return;
+                }
+                lastError = null;
+            } catch (RuntimeException e) {
+                lastError = e;
             }
             sleep(Duration.ofMillis(250));
         }
-        throw new AssertionError("drain timed out: unpublished " + unpublished() + ", lag " + consumerLag());
+        throw new AssertionError("drain timed out: unpublished " + readOrError(this::unpublished)
+                + ", lag " + readOrError(this::consumerLag), lastError);
+    }
+
+    private static String readOrError(LongSupplier read) {
+        try {
+            return Long.toString(read.getAsLong());
+        } catch (RuntimeException e) {
+            return "unreadable (" + e.getMessage() + ")";
+        }
     }
 
     private Admin admin() {
