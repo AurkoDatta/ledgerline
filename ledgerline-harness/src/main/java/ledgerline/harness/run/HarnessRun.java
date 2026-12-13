@@ -272,7 +272,8 @@ final class HarnessRun {
             // Every scheduled fault has ended by now; heal still sweeps everything in case one did not.
             Nemesis healer = new Nemesis(topology, bursts(replayer), faults, plan.scheduleSeed());
             phases.healErrors = healer.healAll(HEAL_SETTLE);
-            phases.drained = topology.drain(client::inFlight, DRAIN_TIMEOUT);
+            phases.drained = topology.drain(client::inFlight, DRAIN_TIMEOUT,
+                    line -> err.println("harness: run " + dir.getFileName() + " drain " + line));
             phases.drainAttempted = true;
             history.close();
             phases.history = Optional.of(HistoryReader.read(historyFile));

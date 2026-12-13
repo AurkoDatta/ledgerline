@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.concurrent.Future;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
@@ -64,6 +65,7 @@ public final class HarnessTopology implements AutoCloseable {
             "CONSUMER", "harness-consumer", "CHECKER", "harness-checker");
     private static final Duration READY_TIMEOUT = Duration.ofSeconds(120);
     private static final Duration POLL = Duration.ofMillis(100);
+    private static final Duration DRAIN_REPORT = Duration.ofSeconds(15);
 
     private final Network network = Network.newNetwork();
     private final DockerClient docker = DockerClientFactory.instance().client();
@@ -403,7 +405,17 @@ public final class HarnessTopology implements AutoCloseable {
      * false if that does not happen within the timeout; transient read errors count as not drained.
      */
     public boolean drain(LongSupplier clientInFlight, Duration timeout) {
-        long deadline = System.nanoTime() + timeout.toNanos();
+        return drain(clientInFlight, timeout, line -> { });
+    }
+
+    /**
+     * Like {@link #drain(LongSupplier, Duration)}, and every 15 s, and once more on a timeout, reports
+     * where the drain stands, so a run that does not drain shows whether it was slow or stuck.
+     */
+    public boolean drain(LongSupplier clientInFlight, Duration timeout, Consumer<String> progress) {
+        long started = System.nanoTime();
+        long deadline = started + timeout.toNanos();
+        long nextReport = started + DRAIN_REPORT.toNanos();
         while (System.nanoTime() < deadline) {
             try {
                 if (drainedNow(clientInFlight, this::unpublished, this::consumerLag)) {
@@ -412,9 +424,28 @@ public final class HarnessTopology implements AutoCloseable {
             } catch (RuntimeException e) {
                 // A read during recovery can fail; that is "not drained yet".
             }
+            if (System.nanoTime() >= nextReport) {
+                progress.accept(drainState(clientInFlight, started));
+                nextReport += DRAIN_REPORT.toNanos();
+            }
             sleep(Duration.ofMillis(250));
         }
+        progress.accept("drain timed out: " + drainState(clientInFlight, started));
         return false;
+    }
+
+    private String drainState(LongSupplier clientInFlight, long startedNanos) {
+        return "after " + (System.nanoTime() - startedNanos) / 1_000_000_000 + " s: client in flight "
+                + clientInFlight.getAsLong() + ", outbox unpublished " + readOrError(this::unpublished)
+                + ", consumer lag " + readOrError(this::consumerLag);
+    }
+
+    private static String readOrError(LongSupplier read) {
+        try {
+            return Long.toString(read.getAsLong());
+        } catch (RuntimeException e) {
+            return "unreadable (" + e.getClass().getSimpleName() + ")";
+        }
     }
 
     /**
