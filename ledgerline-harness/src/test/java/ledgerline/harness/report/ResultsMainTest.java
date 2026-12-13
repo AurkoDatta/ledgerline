@@ -12,6 +12,7 @@ import java.util.List;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Comparator;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -288,5 +289,40 @@ class ResultsMainTest {
 
     private static List<Long> seeds(JsonNode inconclusive) {
         return inconclusive.valueStream().map(run -> run.get("seed").asLong()).toList();
+    }
+
+    @Test
+    void proseThatNamesTheMarkersIsLeftAlone() throws IOException {
+        String prose = "The table sits between `<!-- results:begin -->` and `<!-- results:end -->`.\n\n";
+        Files.writeString(repo.resolve("README.md"), prose + read("README.md"));
+        generate(FIXED);
+        assertThat(read("README.md"))
+                .isEqualTo(prose + Files.readString(RESOURCES.resolve("expected/README.md")));
+    }
+
+    @Test
+    void aSecondMarkerLineFailsAndWritesNothing() throws IOException {
+        String readme = read("README.md") + "<!-- results:begin -->\n";
+        Files.writeString(repo.resolve("README.md"), readme);
+        assertThatThrownBy(() -> generate(FIXED))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("<!-- results:begin -->");
+        assertThat(read("README.md")).isEqualTo(readme);
+        assertThat(repo.resolve("docs/data/results.json")).doesNotExist();
+    }
+
+    @Test
+    void withNoRunsNothingIsWritten() throws IOException {
+        String readme = read("README.md");
+        try (Stream<Path> files = Files.walk(repo.resolve("results/runs"))) {
+            for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
+                Files.delete(file);
+            }
+        }
+        assertThatThrownBy(() -> generate(FIXED))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("results/runs");
+        assertThat(read("README.md")).isEqualTo(readme);
+        assertThat(repo.resolve("docs/data/results.json")).doesNotExist();
     }
 }
