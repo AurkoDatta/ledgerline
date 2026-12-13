@@ -68,6 +68,36 @@ final class ConsumerTestSupport {
         }
     }
 
+    /** One record to send in a batch: key, event-id header (null for none) and value. */
+    record Outgoing(String key, UUID eventId, byte[] value) {
+    }
+
+    /**
+     * Sends records to one partition from one producer with a linger, so they reach the broker in one
+     * batch and the consumer polls them together.
+     */
+    static void sendTogether(int partition, Outgoing... records) {
+        try (KafkaProducer<String, byte[]> producer = new KafkaProducer<>(Map.of(
+                ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, LedgerlineKafka.bootstrapServers(),
+                ProducerConfig.LINGER_MS_CONFIG, 200,
+                ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class,
+                ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, ByteArraySerializer.class))) {
+            for (Outgoing out : records) {
+                ProducerRecord<String, byte[]> record =
+                        new ProducerRecord<>(TransferPostedTopic.NAME, partition, out.key(), out.value());
+                if (out.eventId() != null) {
+                    record.headers()
+                            .add(new RecordHeader("event-id", out.eventId().toString().getBytes(StandardCharsets.UTF_8)))
+                            .add(new RecordHeader("event-type", "TransferPosted".getBytes(StandardCharsets.UTF_8)));
+                }
+                producer.send(record);
+            }
+            producer.flush();
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not produce the test records", e);
+        }
+    }
+
     static long count(String sql, Object param) {
         try (Connection c = LedgerlinePostgres.connect("ledgerline_checker");
              PreparedStatement ps = c.prepareStatement(sql)) {

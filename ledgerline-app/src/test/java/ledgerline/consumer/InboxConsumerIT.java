@@ -103,6 +103,46 @@ class InboxConsumerIT extends ConsumerIntegrationTest {
         assertThat(count("SELECT count(*) FROM downstream.dead_letter WHERE raw_value = ?", value)).isEqualTo(1);
     }
 
+    /**
+     * A batch with a duplicate, a record the database refuses and a new event: the refusal forces the
+     * record-by-record pass, and a lock makes the new event fail it several times before it finishes.
+     * Duplicates must be counted once, for the pass that finishes, not once per attempt.
+     */
+    @Test
+    void duplicatesAreCountedOnlyForTheRecordByRecordPassThatFinishes() throws Exception {
+        Event seen = Event.random(3);
+        send(seen);
+        awaitTrue("first delivery applied", () -> activityRows(seen.eventId()) == 2);
+        Event refused = Event.random(4);
+        byte[] refusedValue = refused.payload().replace("2026-12-01T10:00:00.123Z", "+999999999-12-31T23:59:59Z")
+                .getBytes(StandardCharsets.UTF_8);
+        Event fresh = Event.random(5);
+        double before = duplicatesSkipped();
+
+        try (Connection owner = LedgerlinePostgres.connect("ledgerline_owner");
+             Statement st = owner.createStatement()) {
+            owner.setAutoCommit(false);
+            // The new event's totals upsert waits on this lock and hits the consumer's 5 s statement timeout,
+            // a transient error that stops each record-by-record pass after the duplicate was seen.
+            st.execute("LOCK TABLE downstream.account_totals IN ACCESS EXCLUSIVE MODE");
+            ConsumerTestSupport.sendTogether(0,
+                    new ConsumerTestSupport.Outgoing(seen.transferId().toString(), seen.eventId(),
+                            seen.payload().getBytes(StandardCharsets.UTF_8)),
+                    new ConsumerTestSupport.Outgoing(refused.transferId().toString(), refused.eventId(), refusedValue),
+                    new ConsumerTestSupport.Outgoing(fresh.transferId().toString(), fresh.eventId(),
+                            fresh.payload().getBytes(StandardCharsets.UTF_8)));
+            ConsumerTestSupport.pause(Duration.ofSeconds(12));
+            assertThat(activityRows(fresh.eventId())).as("blocked while the lock is held").isZero();
+            owner.commit();
+        }
+
+        awaitTrue("the new event applied", () -> activityRows(fresh.eventId()) == 2);
+        // The pass that finished skipped the earlier event and, on its retry, the refused one whose inbox
+        // row the first pass already wrote: two duplicates, however many passes failed before it.
+        assertThat(duplicatesSkipped() - before).isEqualTo(2.0);
+        assertThat(activityRows(seen.eventId())).isEqualTo(2);
+    }
+
     @Test
     void aDatabaseErrorRollsBackAndTheBatchIsRetriedFromItsFirstOffset() throws Exception {
         Event event = Event.random(42);
