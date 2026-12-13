@@ -2,7 +2,7 @@
 
 A double-entry ledger in Java 21 and Postgres with an idempotent transfer API, a transactional outbox that publishes every posted transfer to Kafka, a consumer that applies each event once, a reconciliation engine, and a checker that verifies the invariants from the database and from the client's own record of what it was told.
 
-This is Stage 2: one Postgres node, one Kafka broker, and one process each for the API, the outbox relay and the consumer. The fault-injection harness and the published results come in Stage 3; see [Status](#status).
+It runs as one Postgres node, one Kafka broker, and one process each for the API, the outbox relay and the consumer. A fault-injection harness kills, pauses and cuts off each of them while a seeded workload runs, then checks every invariant; the [results](#results) of those runs are committed in this repository.
 
 License: MIT, see [LICENSE](LICENSE).
 
@@ -198,7 +198,190 @@ Reconciliation compares the ledger with a bank's settlement file for one value d
 
 The checker (`ledgerline-verify`) reads the ledger as a read-only role and compares it with the client's history of requests and answers. It checks conservation (all entries sum to zero), balanced transfers with no orphans, at most one transfer per key, durability of every acknowledged transfer, resolution of every indefinite request, cached balances against the entries, and that no non-overdraft account ever went below zero at any entry. Since Stage 2 it also checks effectively-once delivery once the system has drained: every transfer has exactly one outbox row, every row was published, every event has exactly one inbox row and exactly two activity rows, the downstream totals equal the ledger balances, and the dead-letter table is empty. Each invariant has a test that corrupts a scratch database by hand and expects the checker to fail.
 
+## Fault injection
+
+The harness (`ledgerline-harness`) starts the whole system in Docker for each run and attacks it while a seeded workload posts transfers. It needs Docker and JDK 21. One command builds the app image and runs the campaign:
+
+```sh
+scripts/harness.sh --runs 5 --seed 42 --duration 120s
+```
+
+`--mutation skip-idempotency`, `skip-inbox` or `commit-offset-first` starts the app with one test-only defect switched on, and the checker then has to report it. `--replay results/runs/<id>` reruns a recorded run with the same seeded workload and the same fault schedule, read from its `run.json`. Container timing differs from one run to the next, so a replay's history differs operation by operation from the original, and its outcome can differ too.
+
+Each run starts a fresh topology on one Docker network: Postgres, a single Kafka broker, the API, the relay and the consumer, with a [Toxiproxy](https://github.com/Shopify/toxiproxy) proxy on every network link (client to API, each role to Postgres, relay and consumer to Kafka). The checker and the harness's Kafka admin client reach the system through proxies of their own that never get faults. A run:
+
+1. creates 100 accounts and funds them;
+2. posts transfers for a 10 s warm-up, then through the fault window while the nemesis applies the fault schedule;
+3. heals: ends every fault, removes every network fault, starts anything killed, unpauses anything paused, and waits at least 5 s;
+4. drains: waits until the client has nothing in flight, the outbox has nothing unpublished and the consumer has no lag, all at the same moment;
+5. checks every invariant against the database and against the client's history.
+
+The faults are kills (SIGKILL, then a restart after 2 to 10 s) and pauses (2 to 20 s) of Postgres, the API, the relay or the consumer; latency with jitter, a timeout, connection resets or a dropped link on any proxied link, in one direction or both; and bursts that re-send already published events to the topic, twice in a row or out of order. At most one process fault and one link fault are active at any time. The workload and the schedule both come from the run's seed, so every run is replayable from its seed.
+
+A run ends PASS (every invariant holds), FAIL (an invariant is violated) or INCONCLUSIVE with a reason:
+
+| Reason | When |
+|---|---|
+| `setup` | the topology or the account setup failed |
+| `nemesis` | a fault failed to apply or to heal |
+| `drain-timeout` | the backlog stopped shrinking for 60 s, or 10 minutes passed |
+| `history-truncated` | the client's history lost its tail |
+| `harness-error` | the harness itself failed after setup |
+
+A violation makes the run a FAIL even when it is also inconclusive. Inconclusive runs are counted on their own, never as passes.
+
+Each run writes `results/runs/<utc-time>-<seed>/`: `run.json` (seed, derived seeds, settings, image digests, the harness commit and the fault schedule, written before the workload starts), `faults.jsonl` (each fault as it was applied and ended, with any error), `check.json` (the checker's report), `summary.json` (the outcome and the counts) and `history.jsonl.gz` (every request and answer). The repository keeps the first four for every run. It keeps the history only for a run without a mutation that ended FAIL or INCONCLUSIVE, because its write-up depends on it; the other histories, several megabytes each, are not committed. `scripts/results.sh` rebuilds the table under [Results](#results) and the data for the results page from the committed files.
+
+### Benchmark
+
+`scripts/bench.sh` runs the compose stack with the relay and the consumer on and the dashboards off, and drives the API with [k6](https://k6.io/) in a pinned container: constant arrival rates in steps of 5 minutes, a new idempotency key for every request and no retries. Each step first runs for 15 s at its own rate as a warm-up, reported separately and not judged. A step counts as sustained when its 5 minutes ran in full with under 0.1% failed requests and no dropped iterations, and the figure reported is the highest sustained step with its client-side p99.
+
+The recorded run (`results/bench/20261213T125351Z/`) ran on an Apple M4 Pro with 24 GB, with k6 and the whole stack in Docker Desktop on the same machine (14 CPUs and 8 GiB for the VM), the API's pool at 32 connections and k6 2.4.0:
+
+| Rate (per second) | p99 | Failed | Dropped iterations | Warm-up p99 | Warm-up failed | Warm-up dropped |
+|---|---|---|---|---|---|---|
+| 1,000 | 6.7 ms | 0% | 0 | 12.3 ms | 0% | 0 |
+| 1,500 | 30.9 ms | 0% | 0 | 30.8 ms | 0% | 0 |
+| 2,000 | 134.2 ms | 0% | 17 | 13.6 ms | 0% | 0 |
+| 2,500 | 284.4 ms | 0% | 437 | 168.8 ms | 0% | 0 |
+| 3,000 | 365.5 ms | 0% | 676 | 34.2 ms | 0% | 0 |
+| 4,000 | 1,012.3 ms | 0.027% | 16,254 | 268.2 ms | 0% | 0 |
+
+Under that rule the recorded run sustained 1,500 per second at a p99 of 30.9 ms. At 2,000 per second every request succeeded, but k6 dropped 17 of 600,000 iterations, so that step does not count.
+
+## Results
+
+<!-- results:begin -->
+| Measure | Result |
+|---|---|
+| Runs (PASS / FAIL / INCONCLUSIVE) | [48 / 0 / 2](results/runs); inconclusive: nemesis, seeds 1030, 1037 |
+| Transfers across PASS runs | [6,996,733](results/runs) |
+| Faults applied | [KILL 287, PAUSE 255, LATENCY 139, TIMEOUT 125, RESET_PEER 137, DOWN 137, DUPLICATE_BURST 286, REORDER_BURST 302](results/runs) |
+| Client operations ok / fail / indefinite | [7,342,397 / 130,225 / 47,574](results/runs) |
+| Keys still indefinite after retries: total, applied, not applied | [8,831, 866, 7,965](results/runs) |
+| Invariant violations | [0](results/runs) |
+| Mutation runs | [violations detected in 38 of 38 runs that reached a verdict](results/runs); 2 inconclusive: drain-timeout, seeds 6108, 6112 |
+| Mutation runs, commit-offset-first | [violations detected in 9 of 10 runs that reached a verdict](results/runs) |
+| Sustained transfers per second and client-side p99 | [1,500 per second, p99 31 ms](results/bench/20261213T125351Z/settings.json) on Apple M4 Pro, 24 GB; Docker VM 14 CPUs, 8 GiB; API pool 32 |
+
+<details>
+<summary>Raw output of each run</summary>
+
+- [20261211T053544Z-6100](results/runs/20261211T053544Z-6100/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261211T053857Z-6101](results/runs/20261211T053857Z-6101/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261211T054203Z-6102](results/runs/20261211T054203Z-6102/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261211T054601Z-6103](results/runs/20261211T054601Z-6103/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T054850Z-6104](results/runs/20261213T054850Z-6104/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T055236Z-6105](results/runs/20261213T055236Z-6105/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T055621Z-6106](results/runs/20261213T055621Z-6106/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T055956Z-6107](results/runs/20261213T055956Z-6107/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T060250Z-6108](results/runs/20261213T060250Z-6108/summary.json): INCONCLUSIVE (drain-timeout), mutation skip-idempotency, no verdict
+- [20261213T060719Z-6109](results/runs/20261213T060719Z-6109/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T061028Z-6110](results/runs/20261213T061028Z-6110/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T061424Z-6111](results/runs/20261213T061424Z-6111/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T061823Z-6112](results/runs/20261213T061823Z-6112/summary.json): INCONCLUSIVE (drain-timeout), mutation skip-idempotency, no verdict
+- [20261213T062253Z-6113](results/runs/20261213T062253Z-6113/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T062555Z-6114](results/runs/20261213T062555Z-6114/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T062853Z-6115](results/runs/20261213T062853Z-6115/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T063253Z-6116](results/runs/20261213T063253Z-6116/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T063651Z-6117](results/runs/20261213T063651Z-6117/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T064006Z-6118](results/runs/20261213T064006Z-6118/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T064325Z-6119](results/runs/20261213T064325Z-6119/summary.json): FAIL, mutation skip-idempotency, detected
+- [20261213T075456Z-6300](results/runs/20261213T075456Z-6300/summary.json): FAIL, mutation commit-offset-first, detected
+- [20261213T075836Z-6301](results/runs/20261213T075836Z-6301/summary.json): FAIL, mutation commit-offset-first, detected
+- [20261213T080227Z-6302](results/runs/20261213T080227Z-6302/summary.json): FAIL, mutation commit-offset-first, detected
+- [20261213T080544Z-6303](results/runs/20261213T080544Z-6303/summary.json): FAIL, mutation commit-offset-first, detected
+- [20261213T080847Z-6304](results/runs/20261213T080847Z-6304/summary.json): FAIL, mutation commit-offset-first, detected
+- [20261213T081158Z-6305](results/runs/20261213T081158Z-6305/summary.json): FAIL, mutation commit-offset-first, detected
+- [20261213T081518Z-6306](results/runs/20261213T081518Z-6306/summary.json): PASS, mutation commit-offset-first, not detected
+- [20261213T081758Z-6307](results/runs/20261213T081758Z-6307/summary.json): FAIL, mutation commit-offset-first, detected
+- [20261213T082121Z-6308](results/runs/20261213T082121Z-6308/summary.json): FAIL, mutation commit-offset-first, detected
+- [20261213T082455Z-6309](results/runs/20261213T082455Z-6309/summary.json): FAIL, mutation commit-offset-first, detected
+- [20261213T083757Z-6200](results/runs/20261213T083757Z-6200/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T084039Z-6201](results/runs/20261213T084039Z-6201/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T084345Z-6202](results/runs/20261213T084345Z-6202/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T084646Z-6203](results/runs/20261213T084646Z-6203/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T085045Z-6204](results/runs/20261213T085045Z-6204/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T085341Z-6205](results/runs/20261213T085341Z-6205/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T085637Z-6206](results/runs/20261213T085637Z-6206/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T085930Z-6207](results/runs/20261213T085930Z-6207/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T090219Z-6208](results/runs/20261213T090219Z-6208/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T090518Z-6209](results/runs/20261213T090518Z-6209/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T090818Z-6210](results/runs/20261213T090818Z-6210/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T091138Z-6211](results/runs/20261213T091138Z-6211/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T091426Z-6212](results/runs/20261213T091426Z-6212/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T091803Z-6213](results/runs/20261213T091803Z-6213/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T092130Z-6214](results/runs/20261213T092130Z-6214/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T092409Z-6215](results/runs/20261213T092409Z-6215/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T092659Z-6216](results/runs/20261213T092659Z-6216/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T092954Z-6217](results/runs/20261213T092954Z-6217/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T093236Z-6218](results/runs/20261213T093236Z-6218/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T093546Z-6219](results/runs/20261213T093546Z-6219/summary.json): FAIL, mutation skip-inbox, detected
+- [20261213T133023Z-1000](results/runs/20261213T133023Z-1000/summary.json): PASS
+- [20261213T133353Z-1001](results/runs/20261213T133353Z-1001/summary.json): PASS
+- [20261213T133720Z-1002](results/runs/20261213T133720Z-1002/summary.json): PASS
+- [20261213T134012Z-1003](results/runs/20261213T134012Z-1003/summary.json): PASS
+- [20261213T134257Z-1004](results/runs/20261213T134257Z-1004/summary.json): PASS
+- [20261213T134609Z-1005](results/runs/20261213T134609Z-1005/summary.json): PASS
+- [20261213T134924Z-1006](results/runs/20261213T134924Z-1006/summary.json): PASS
+- [20261213T135236Z-1007](results/runs/20261213T135236Z-1007/summary.json): PASS
+- [20261213T135530Z-1008](results/runs/20261213T135530Z-1008/summary.json): PASS
+- [20261213T135933Z-1009](results/runs/20261213T135933Z-1009/summary.json): PASS
+- [20261213T140301Z-1010](results/runs/20261213T140301Z-1010/summary.json): PASS
+- [20261213T140533Z-1011](results/runs/20261213T140533Z-1011/summary.json): PASS
+- [20261213T140844Z-1012](results/runs/20261213T140844Z-1012/summary.json): PASS
+- [20261213T141207Z-1013](results/runs/20261213T141207Z-1013/summary.json): PASS
+- [20261213T141529Z-1014](results/runs/20261213T141529Z-1014/summary.json): PASS
+- [20261213T141908Z-1015](results/runs/20261213T141908Z-1015/summary.json): PASS
+- [20261213T142323Z-1016](results/runs/20261213T142323Z-1016/summary.json): PASS
+- [20261213T142629Z-1017](results/runs/20261213T142629Z-1017/summary.json): PASS
+- [20261213T142922Z-1018](results/runs/20261213T142922Z-1018/summary.json): PASS
+- [20261213T143216Z-1019](results/runs/20261213T143216Z-1019/summary.json): PASS
+- [20261213T143618Z-1020](results/runs/20261213T143618Z-1020/summary.json): PASS
+- [20261213T143907Z-1021](results/runs/20261213T143907Z-1021/summary.json): PASS
+- [20261213T144226Z-1022](results/runs/20261213T144226Z-1022/summary.json): PASS
+- [20261213T144518Z-1023](results/runs/20261213T144518Z-1023/summary.json): PASS
+- [20261213T144807Z-1024](results/runs/20261213T144807Z-1024/summary.json): PASS
+- [20261213T145231Z-1025](results/runs/20261213T145231Z-1025/summary.json): PASS
+- [20261213T145523Z-1026](results/runs/20261213T145523Z-1026/summary.json): PASS
+- [20261213T145909Z-1027](results/runs/20261213T145909Z-1027/summary.json): PASS
+- [20261213T150217Z-1028](results/runs/20261213T150217Z-1028/summary.json): PASS
+- [20261213T150508Z-1029](results/runs/20261213T150508Z-1029/summary.json): PASS
+- [20261213T150830Z-1030](results/runs/20261213T150830Z-1030/summary.json): INCONCLUSIVE (nemesis)
+- [20261213T151134Z-1031](results/runs/20261213T151134Z-1031/summary.json): PASS
+- [20261213T151513Z-1032](results/runs/20261213T151513Z-1032/summary.json): PASS
+- [20261213T151811Z-1033](results/runs/20261213T151811Z-1033/summary.json): PASS
+- [20261213T152124Z-1034](results/runs/20261213T152124Z-1034/summary.json): PASS
+- [20261213T152527Z-1035](results/runs/20261213T152527Z-1035/summary.json): PASS
+- [20261213T152822Z-1036](results/runs/20261213T152822Z-1036/summary.json): PASS
+- [20261213T153225Z-1037](results/runs/20261213T153225Z-1037/summary.json): INCONCLUSIVE (nemesis)
+- [20261213T153530Z-1038](results/runs/20261213T153530Z-1038/summary.json): PASS
+- [20261213T154003Z-1039](results/runs/20261213T154003Z-1039/summary.json): PASS
+- [20261213T154309Z-1040](results/runs/20261213T154309Z-1040/summary.json): PASS
+- [20261213T154623Z-1041](results/runs/20261213T154623Z-1041/summary.json): PASS
+- [20261213T154943Z-1042](results/runs/20261213T154943Z-1042/summary.json): PASS
+- [20261213T155259Z-1043](results/runs/20261213T155259Z-1043/summary.json): PASS
+- [20261213T155657Z-1044](results/runs/20261213T155657Z-1044/summary.json): PASS
+- [20261213T160005Z-1045](results/runs/20261213T160005Z-1045/summary.json): PASS
+- [20261213T160309Z-1046](results/runs/20261213T160309Z-1046/summary.json): PASS
+- [20261213T160637Z-1047](results/runs/20261213T160637Z-1047/summary.json): PASS
+- [20261213T161059Z-1048](results/runs/20261213T161059Z-1048/summary.json): PASS
+- [20261213T161451Z-1049](results/runs/20261213T161451Z-1049/summary.json): PASS
+
+</details>
+<!-- results:end -->
+
+The headline runs are `scripts/harness.sh --runs 50 --seed 1000 --duration 120s` on commit `3e34384`. The mutation runs used 20 seeds each for `skip-idempotency` (6100 to 6119) and `skip-inbox` (6200 to 6219), and 10 for `commit-offset-first` (6300 to 6309). The `skip-idempotency` runs ran on harness commit `ab1b525`, which still drained for a fixed 120 s; the other two sets ran on `e6f34d0`, which drains until the backlog stops shrinking.
+
+### Runs that did not pass or did not detect their mutation
+
+- Seeds 1030 and 1037 (headline, `nemesis`). Both times the API had been killed and was still restarting when the schedule put a second process fault on it: a kill in 1030, a pause in 1037. Docker refused it because the container was not running, and a fault that fails to apply makes a run inconclusive. The restart was slow because a fault on the API's own database link was active at the same time (a timeout in 1030, connection resets in 1037), so the API most likely failed to start while that fault lasted (its container logs were not kept); the harness keeps starting a container that exits, and the refused fault arrived between two starts. The checker found no violation in either run. The schedule keeps faults on one process apart by their planned length, and a restart can take longer than planned.
+- Seeds 6108 and 6112 (`skip-idempotency`, `drain-timeout`). After many consumer pauses the consumer's lag was still falling steadily (in 6108 from about 180,000 records at about 1,700 a second) when the fixed 120 s drain of commit `ab1b525` ran out. Replayed on the later drain rule, both drained and ended FAIL with the mutation detected; those replays are not committed.
+- Seed 6306 (`commit-offset-first`, not detected). This mutation only shows when the consumer dies between committing its offset and applying the batch, and this run's schedule never kills the consumer.
+
 ## What we claim and what we don't
+
+From the committed harness runs: 50 seeded runs of 120 s each under the fault menu above, every one replayable from its seed. The checker found no violation in any of them. 48 passed, with 6,996,733 transfers across those 48 runs, and 2 ended inconclusive, explained under [Results](#results). With a test-only defect switched on, the checker reported it in every `skip-inbox` run (20 of 20), in every `skip-idempotency` run that reached a verdict (18 of 18, 2 inconclusive) and in 9 of 10 `commit-offset-first` runs.
 
 We claim what the tests in this repository show on every `./mvnw verify`:
 
@@ -213,12 +396,12 @@ We claim what the tests in this repository show on every `./mvnw verify`:
 
 We do not claim:
 
-- Anything under faults beyond the relay and consumer kills above. Seeded runs with process kills and pauses of every service and network faults on every link arrive in Stage 3, and their results will be published with the raw run output.
+- That a run which passes proves the absence of a bug. A run tests one seeded schedule from the fault menu above, on one machine; faults outside that menu, such as disk failures or clock skew, are not tried.
 - Exactly-once delivery. Events can reach Kafka and the consumer more than once; the claim is effectively-once effects, as described above.
 - Durability of Kafka across a machine or power failure. The broker is a single node with replication factor 1.
 - Tamper resistance. The triggers stop the application and its owner role from editing history through normal SQL, but the owner role can disable a trigger, and the app role can set an account's cached balance without writing an entry. The checker's derived-balance check is what would catch the second case.
 - Clock-related faults, more than one region, or more than one Postgres node or Kafka broker.
-- A performance figure. The API's connection pool size (32) was chosen from a small sweep (median of three warm runs per size, on one laptop), and the differences between the larger sizes were within run-to-run noise. Throughput and latency numbers will come from the Stage 3 benchmark, with the hardware and settings beside them.
+- A performance figure beyond the one recorded benchmark run. It is a single run on one laptop with k6 and the whole stack sharing the machine, so it measures this setup, not a server. The API's connection pool size (32) was chosen from a small sweep (median of three warm runs per size, on one laptop), and the differences between the larger sizes were within run-to-run noise.
 - Production readiness. Idempotency keys never expire (so the checker can verify all of them; a real system would expire them after a retention window), authentication is a single API key, and there is no rate limiting.
 
 ## Memory
@@ -236,7 +419,7 @@ Measured with `docker stats` on Docker Desktop for Mac (VM limit 7.75 GiB), with
 |---|---|---|
 | 1 | Ledger, idempotent transfer API, checker, concurrency and acceptance tests | Done |
 | 2 | Transactional outbox, relay to Kafka, idempotent consumer, reconciliation, Grafana | Done |
-| 3 | Seeded fault-injection harness, mutation runs under faults, benchmark, published results | In progress |
+| 3 | Seeded fault-injection harness, mutation runs under faults, benchmark, published results | Done |
 
 ## Repository layout
 
@@ -246,7 +429,11 @@ Measured with `docker stats` on Docker Desktop for Mac (VM limit 7.75 GiB), with
 | `ledgerline-app` | Spring Boot application in three roles: the API (accounts, posting, idempotency, reconciliation), the outbox relay and the consumer |
 | `ledgerline-verify` | History format, HTTP client, seeded workload and the invariant checker (plain Java) |
 | `ledgerline-it` | Acceptance tests that run the app and then the checker, including the delivery tests that kill the relay and the consumer |
-| `ledgerline-harness` | The Stage 3 fault-injection harness (in progress) |
+| `ledgerline-harness` | The fault-injection harness: topology, nemesis, schedule, replayer, run loop and the results generator |
+| `results` | Every harness run's result files, and the benchmark results |
+| `scripts` | `harness.sh`, `bench.sh` and `results.sh` |
+| `bench/k6` | The k6 benchmark script |
+| `docs` | The results page, served by GitHub Pages |
 | `observability` | Prometheus configuration and the provisioned Grafana dashboard |
 | `deploy/postgres/initdb` | Database roles and per-role timeouts |
 | `compose.yaml`, `Dockerfile` | The local stack |

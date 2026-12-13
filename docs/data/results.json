@@ -1,0 +1,3756 @@
+{
+  "bench" : [ {
+    "apiPool" : 32,
+    "dockerVm" : {
+      "cpus" : 14,
+      "memoryGiB" : 8
+    },
+    "gitCommit" : "3e34384",
+    "hardware" : "Apple M4 Pro, 24 GB",
+    "k6Image" : "grafana/k6:2.4.0",
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/bench/20261213T125351Z/settings.json",
+    "steps" : [ {
+      "droppedIterations" : 0,
+      "failedRate" : 0,
+      "p99Ms" : 6.7,
+      "tps" : 1000,
+      "warmUp" : {
+        "droppedIterations" : 0,
+        "failedRate" : 0,
+        "p99Ms" : 12.3
+      }
+    }, {
+      "droppedIterations" : 0,
+      "failedRate" : 0,
+      "p99Ms" : 30.9,
+      "tps" : 1500,
+      "warmUp" : {
+        "droppedIterations" : 0,
+        "failedRate" : 0,
+        "p99Ms" : 30.8
+      }
+    }, {
+      "droppedIterations" : 17,
+      "failedRate" : 0,
+      "p99Ms" : 134.2,
+      "tps" : 2000,
+      "warmUp" : {
+        "droppedIterations" : 0,
+        "failedRate" : 0,
+        "p99Ms" : 13.6
+      }
+    }, {
+      "droppedIterations" : 437,
+      "failedRate" : 0,
+      "p99Ms" : 284.4,
+      "tps" : 2500,
+      "warmUp" : {
+        "droppedIterations" : 0,
+        "failedRate" : 0,
+        "p99Ms" : 168.8
+      }
+    }, {
+      "droppedIterations" : 676,
+      "failedRate" : 0,
+      "p99Ms" : 365.5,
+      "tps" : 3000,
+      "warmUp" : {
+        "droppedIterations" : 0,
+        "failedRate" : 0,
+        "p99Ms" : 34.2
+      }
+    }, {
+      "droppedIterations" : 16254,
+      "failedRate" : 2.694832595140685E-4,
+      "p99Ms" : 1012.3,
+      "tps" : 4000,
+      "warmUp" : {
+        "droppedIterations" : 0,
+        "failedRate" : 0,
+        "p99Ms" : 268.2
+      }
+    } ],
+    "sustainedP99Ms" : 30.9,
+    "sustainedTps" : 1500,
+    "timestamp" : "2026-12-13T12:53:51Z",
+    "warmUpSeconds" : 15
+  } ],
+  "faultsByKind" : {
+    "DOWN" : 137,
+    "DUPLICATE_BURST" : 286,
+    "KILL" : 287,
+    "LATENCY" : 139,
+    "PAUSE" : 255,
+    "REORDER_BURST" : 302,
+    "RESET_PEER" : 137,
+    "TIMEOUT" : 125
+  },
+  "generatedAt" : "2026-12-13T16:43:25Z",
+  "headline" : {
+    "failRuns" : 0,
+    "inconclusive" : [ {
+      "reason" : "nemesis",
+      "runId" : "20261213T150830Z-1030",
+      "seed" : 1030
+    }, {
+      "reason" : "nemesis",
+      "runId" : "20261213T153225Z-1037",
+      "seed" : 1037
+    } ],
+    "inconclusiveRuns" : 2,
+    "passRuns" : 48,
+    "transfers" : 6996733,
+    "violations" : 0
+  },
+  "keys" : {
+    "applied" : 866,
+    "notApplied" : 7965,
+    "unsettled" : 8831
+  },
+  "mutation" : {
+    "byKind" : {
+      "commit-offset-first" : {
+        "detected" : 9,
+        "inconclusive" : [ ],
+        "runs" : 10
+      },
+      "skip-idempotency" : {
+        "detected" : 18,
+        "inconclusive" : [ {
+          "reason" : "drain-timeout",
+          "runId" : "20261213T060250Z-6108",
+          "seed" : 6108
+        }, {
+          "reason" : "drain-timeout",
+          "runId" : "20261213T061823Z-6112",
+          "seed" : 6112
+        } ],
+        "runs" : 18
+      },
+      "skip-inbox" : {
+        "detected" : 20,
+        "inconclusive" : [ ],
+        "runs" : 20
+      }
+    },
+    "detected" : 38,
+    "inconclusive" : [ {
+      "reason" : "drain-timeout",
+      "runId" : "20261213T060250Z-6108",
+      "seed" : 6108
+    }, {
+      "reason" : "drain-timeout",
+      "runId" : "20261213T061823Z-6112",
+      "seed" : 6112
+    } ],
+    "runs" : 38
+  },
+  "ops" : {
+    "fail" : 130225,
+    "info" : 47574,
+    "invoked" : 7520196,
+    "ok" : 7342397
+  },
+  "resultsCommit" : "2bf4f11",
+  "runs" : [ {
+    "checkerMs" : 3161,
+    "durationMs" : 192128,
+    "failedInvariants" : [ "I3-idempotency" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 3,
+      "LATENCY" : 2,
+      "PAUSE" : 7,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 26,
+      "notApplied" : 403,
+      "unsettled" : 429
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261211T053544Z-6100/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2187,
+      "info" : 2327,
+      "invoked" : 142564,
+      "ok" : 138050
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261211T053544Z-6100",
+    "seed" : 6100,
+    "startedAt" : "2026-12-11T05:35:44Z",
+    "transfers" : 137975,
+    "violations" : 140718
+  }, {
+    "checkerMs" : 2238,
+    "durationMs" : 186278,
+    "failedInvariants" : [ "I3-idempotency" ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 7,
+      "LATENCY" : 2,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 0
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 2,
+      "notApplied" : 109,
+      "unsettled" : 111
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261211T053857Z-6101/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 1910,
+      "info" : 545,
+      "invoked" : 125402,
+      "ok" : 122947
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261211T053857Z-6101",
+    "seed" : 6101,
+    "startedAt" : "2026-12-11T05:38:57Z",
+    "transfers" : 122854,
+    "violations" : 125269
+  }, {
+    "checkerMs" : 3640,
+    "durationMs" : 237760,
+    "failedInvariants" : [ "I3-idempotency" ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 8,
+      "KILL" : 4,
+      "LATENCY" : 1,
+      "PAUSE" : 7,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 5,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 32,
+      "unsettled" : 32
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261211T054203Z-6102/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3574,
+      "info" : 289,
+      "invoked" : 198179,
+      "ok" : 194316
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261211T054203Z-6102",
+    "seed" : 6102,
+    "startedAt" : "2026-12-11T05:42:03Z",
+    "transfers" : 194215,
+    "violations" : 197935
+  }, {
+    "checkerMs" : 3120,
+    "durationMs" : 230024,
+    "failedInvariants" : [ "I3-idempotency" ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 8,
+      "LATENCY" : 5,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 2,
+      "notApplied" : 139,
+      "unsettled" : 141
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261211T054601Z-6103/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3355,
+      "info" : 789,
+      "invoked" : 179382,
+      "ok" : 175238
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261211T054601Z-6103",
+    "seed" : 6103,
+    "startedAt" : "2026-12-11T05:46:01Z",
+    "transfers" : 175148,
+    "violations" : 178557
+  }, {
+    "checkerMs" : 4605,
+    "durationMs" : 226042,
+    "failedInvariants" : [ "I3-idempotency" ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 2,
+      "LATENCY" : 1,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 2,
+      "RESET_PEER" : 5,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 2,
+      "notApplied" : 77,
+      "unsettled" : 79
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T054850Z-6104/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3990,
+      "info" : 496,
+      "invoked" : 200585,
+      "ok" : 196099
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T054850Z-6104",
+    "seed" : 6104,
+    "startedAt" : "2026-12-13T05:48:50Z",
+    "transfers" : 196018,
+    "violations" : 199796
+  }, {
+    "checkerMs" : 3415,
+    "durationMs" : 224742,
+    "failedInvariants" : [ "I3-idempotency", "I5-indefinite" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 9,
+      "KILL" : 7,
+      "LATENCY" : 3,
+      "PAUSE" : 3,
+      "REORDER_BURST" : 2,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 3,
+      "notApplied" : 140,
+      "unsettled" : 189
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T055236Z-6105/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3455,
+      "info" : 897,
+      "invoked" : 172728,
+      "ok" : 168376
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T055236Z-6105",
+    "seed" : 6105,
+    "startedAt" : "2026-12-13T05:52:36Z",
+    "transfers" : 168547,
+    "violations" : 172025
+  }, {
+    "checkerMs" : 2347,
+    "durationMs" : 215044,
+    "failedInvariants" : [ "I3-idempotency" ],
+    "faults" : {
+      "DOWN" : 7,
+      "DUPLICATE_BURST" : 4,
+      "KILL" : 7,
+      "LATENCY" : 0,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 0,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 15,
+      "notApplied" : 273,
+      "unsettled" : 288
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T055621Z-6106/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2944,
+      "info" : 1538,
+      "invoked" : 146243,
+      "ok" : 141761
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T055621Z-6106",
+    "seed" : 6106,
+    "startedAt" : "2026-12-13T05:56:21Z",
+    "transfers" : 141675,
+    "violations" : 144524
+  }, {
+    "checkerMs" : 1865,
+    "durationMs" : 174148,
+    "failedInvariants" : [ "I3-idempotency", "I5-indefinite" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 4,
+      "LATENCY" : 5,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 2,
+      "notApplied" : 208,
+      "unsettled" : 210
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T055956Z-6107/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2349,
+      "info" : 1119,
+      "invoked" : 117043,
+      "ok" : 113575
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T055956Z-6107",
+    "seed" : 6107,
+    "startedAt" : "2026-12-13T05:59:56Z",
+    "transfers" : 113524,
+    "violations" : 115877
+  }, {
+    "checkerMs" : 0,
+    "durationMs" : 268481,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 1,
+      "LATENCY" : 3,
+      "PAUSE" : 7,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 1,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : "drain-timeout",
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 0,
+      "unsettled" : 0
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T060250Z-6108/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 5279,
+      "info" : 576,
+      "invoked" : 272098,
+      "ok" : 266243
+    },
+    "outcome" : "INCONCLUSIVE",
+    "runId" : "20261213T060250Z-6108",
+    "seed" : 6108,
+    "startedAt" : "2026-12-13T06:02:50Z",
+    "transfers" : 266154,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2298,
+    "durationMs" : 189315,
+    "failedInvariants" : [ "I3-idempotency" ],
+    "faults" : {
+      "DOWN" : 4,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 6,
+      "LATENCY" : 3,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 0,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 1,
+      "notApplied" : 236,
+      "unsettled" : 237
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T060719Z-6109/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2569,
+      "info" : 1297,
+      "invoked" : 133629,
+      "ok" : 129763
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T060719Z-6109",
+    "seed" : 6109,
+    "startedAt" : "2026-12-13T06:07:19Z",
+    "transfers" : 129664,
+    "violations" : 132226
+  }, {
+    "checkerMs" : 3323,
+    "durationMs" : 235868,
+    "failedInvariants" : [ "I3-idempotency" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 5,
+      "LATENCY" : 4,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 0,
+      "TIMEOUT" : 7
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 5,
+      "notApplied" : 194,
+      "unsettled" : 199
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T061028Z-6110/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3718,
+      "info" : 891,
+      "invoked" : 191031,
+      "ok" : 186422
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T061028Z-6110",
+    "seed" : 6110,
+    "startedAt" : "2026-12-13T06:10:28Z",
+    "transfers" : 186326,
+    "violations" : 189955
+  }, {
+    "checkerMs" : 3454,
+    "durationMs" : 238992,
+    "failedInvariants" : [ "I3-idempotency" ],
+    "faults" : {
+      "DOWN" : 0,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 3,
+      "LATENCY" : 4,
+      "PAUSE" : 7,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 15,
+      "unsettled" : 15
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T061424Z-6111/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3550,
+      "info" : 50,
+      "invoked" : 210923,
+      "ok" : 207323
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T061424Z-6111",
+    "seed" : 6111,
+    "startedAt" : "2026-12-13T06:14:24Z",
+    "transfers" : 207243,
+    "violations" : 211417
+  }, {
+    "checkerMs" : 0,
+    "durationMs" : 269967,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 8,
+      "KILL" : 8,
+      "LATENCY" : 1,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 3,
+      "RESET_PEER" : 5,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : "drain-timeout",
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 0,
+      "unsettled" : 0
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T061823Z-6112/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 5304,
+      "info" : 996,
+      "invoked" : 256427,
+      "ok" : 250127
+    },
+    "outcome" : "INCONCLUSIVE",
+    "runId" : "20261213T061823Z-6112",
+    "seed" : 6112,
+    "startedAt" : "2026-12-13T06:18:23Z",
+    "transfers" : 250040,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2587,
+    "durationMs" : 181928,
+    "failedInvariants" : [ "I3-idempotency", "I5-indefinite" ],
+    "faults" : {
+      "DOWN" : 6,
+      "DUPLICATE_BURST" : 3,
+      "KILL" : 6,
+      "LATENCY" : 1,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 8,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 10,
+      "notApplied" : 398,
+      "unsettled" : 538
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T062253Z-6113/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2631,
+      "info" : 2884,
+      "invoked" : 156434,
+      "ok" : 150919
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T062253Z-6113",
+    "seed" : 6113,
+    "startedAt" : "2026-12-13T06:22:53Z",
+    "transfers" : 151532,
+    "violations" : 154728
+  }, {
+    "checkerMs" : 2176,
+    "durationMs" : 178568,
+    "failedInvariants" : [ "I3-idempotency" ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 4,
+      "LATENCY" : 2,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 3,
+      "notApplied" : 61,
+      "unsettled" : 64
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T062555Z-6114/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2233,
+      "info" : 407,
+      "invoked" : 137857,
+      "ok" : 135217
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T062555Z-6114",
+    "seed" : 6114,
+    "startedAt" : "2026-12-13T06:25:55Z",
+    "transfers" : 135131,
+    "violations" : 137837
+  }, {
+    "checkerMs" : 3768,
+    "durationMs" : 239865,
+    "failedInvariants" : [ "I3-idempotency", "I5-indefinite" ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 8,
+      "KILL" : 7,
+      "LATENCY" : 1,
+      "PAUSE" : 8,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 5
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 13,
+      "notApplied" : 146,
+      "unsettled" : 159
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T062853Z-6115/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 4376,
+      "info" : 949,
+      "invoked" : 229432,
+      "ok" : 224107
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T062853Z-6115",
+    "seed" : 6115,
+    "startedAt" : "2026-12-13T06:28:53Z",
+    "transfers" : 224066,
+    "violations" : 228413
+  }, {
+    "checkerMs" : 3510,
+    "durationMs" : 237908,
+    "failedInvariants" : [ "I3-idempotency", "I5-indefinite" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 4,
+      "KILL" : 5,
+      "LATENCY" : 2,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 158,
+      "unsettled" : 158
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T063253Z-6116/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3685,
+      "info" : 904,
+      "invoked" : 216618,
+      "ok" : 212029
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T063253Z-6116",
+    "seed" : 6116,
+    "startedAt" : "2026-12-13T06:32:53Z",
+    "transfers" : 211948,
+    "violations" : 216021
+  }, {
+    "checkerMs" : 2706,
+    "durationMs" : 194334,
+    "failedInvariants" : [ "I3-idempotency", "I5-indefinite" ],
+    "faults" : {
+      "DOWN" : 0,
+      "DUPLICATE_BURST" : 3,
+      "KILL" : 4,
+      "LATENCY" : 3,
+      "PAUSE" : 7,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 2,
+      "notApplied" : 92,
+      "unsettled" : 94
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T063651Z-6117/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3430,
+      "info" : 498,
+      "invoked" : 174589,
+      "ok" : 170661
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T063651Z-6117",
+    "seed" : 6117,
+    "startedAt" : "2026-12-13T06:36:51Z",
+    "transfers" : 170580,
+    "violations" : 173861
+  }, {
+    "checkerMs" : 2334,
+    "durationMs" : 199377,
+    "failedInvariants" : [ "I3-idempotency" ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 3,
+      "LATENCY" : 2,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 3,
+      "notApplied" : 108,
+      "unsettled" : 111
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T064006Z-6118/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2569,
+      "info" : 567,
+      "invoked" : 142923,
+      "ok" : 139787
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T064006Z-6118",
+    "seed" : 6118,
+    "startedAt" : "2026-12-13T06:40:06Z",
+    "transfers" : 139689,
+    "violations" : 142460
+  }, {
+    "checkerMs" : 2556,
+    "durationMs" : 199837,
+    "failedInvariants" : [ "I3-idempotency" ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 4,
+      "KILL" : 4,
+      "LATENCY" : 3,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "ab1b525",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 2,
+      "notApplied" : 190,
+      "unsettled" : 192
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T064325Z-6119/summary.json",
+    "mutation" : "skip-idempotency",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3225,
+      "info" : 1200,
+      "invoked" : 160433,
+      "ok" : 156008
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T064325Z-6119",
+    "seed" : 6119,
+    "startedAt" : "2026-12-13T06:43:25Z",
+    "transfers" : 155909,
+    "violations" : 158949
+  }, {
+    "checkerMs" : 3481,
+    "durationMs" : 219745,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 5,
+      "LATENCY" : 4,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 46,
+      "notApplied" : 17,
+      "unsettled" : 63
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T075456Z-6300/summary.json",
+    "mutation" : "commit-offset-first",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3271,
+      "info" : 434,
+      "invoked" : 191428,
+      "ok" : 187723
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T075456Z-6300",
+    "seed" : 6300,
+    "startedAt" : "2026-12-13T07:54:56Z",
+    "transfers" : 185842,
+    "violations" : 490
+  }, {
+    "checkerMs" : 3506,
+    "durationMs" : 231614,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 10,
+      "KILL" : 3,
+      "LATENCY" : 1,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 2,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 5
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 1,
+      "notApplied" : 15,
+      "unsettled" : 16
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T075836Z-6301/summary.json",
+    "mutation" : "commit-offset-first",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3971,
+      "info" : 4,
+      "invoked" : 204358,
+      "ok" : 200383
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T075836Z-6301",
+    "seed" : 6301,
+    "startedAt" : "2026-12-13T07:58:36Z",
+    "transfers" : 198360,
+    "violations" : 490
+  }, {
+    "checkerMs" : 2440,
+    "durationMs" : 196930,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 7,
+      "LATENCY" : 2,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 5,
+      "notApplied" : 74,
+      "unsettled" : 79
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T080227Z-6302/summary.json",
+    "mutation" : "commit-offset-first",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2383,
+      "info" : 486,
+      "invoked" : 143233,
+      "ok" : 140364
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T080227Z-6302",
+    "seed" : 6302,
+    "startedAt" : "2026-12-13T08:02:27Z",
+    "transfers" : 138847,
+    "violations" : 1262
+  }, {
+    "checkerMs" : 2280,
+    "durationMs" : 182290,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 7,
+      "LATENCY" : 6,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 1,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 174,
+      "unsettled" : 174
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T080544Z-6303/summary.json",
+    "mutation" : "commit-offset-first",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2379,
+      "info" : 948,
+      "invoked" : 137671,
+      "ok" : 134344
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T080544Z-6303",
+    "seed" : 6303,
+    "startedAt" : "2026-12-13T08:05:44Z",
+    "transfers" : 132882,
+    "violations" : 882
+  }, {
+    "checkerMs" : 2102,
+    "durationMs" : 191417,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 4,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 10,
+      "LATENCY" : 6,
+      "PAUSE" : 3,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 0,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 1,
+      "notApplied" : 460,
+      "unsettled" : 461
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T080847Z-6304/summary.json",
+    "mutation" : "commit-offset-first",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2033,
+      "info" : 2409,
+      "invoked" : 122992,
+      "ok" : 118550
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T080847Z-6304",
+    "seed" : 6304,
+    "startedAt" : "2026-12-13T08:08:47Z",
+    "transfers" : 117248,
+    "violations" : 898
+  }, {
+    "checkerMs" : 2627,
+    "durationMs" : 199403,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 3,
+      "KILL" : 8,
+      "LATENCY" : 1,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 8,
+      "RESET_PEER" : 5,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 2,
+      "notApplied" : 358,
+      "unsettled" : 360
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T081158Z-6305/summary.json",
+    "mutation" : "commit-offset-first",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2179,
+      "info" : 1876,
+      "invoked" : 150004,
+      "ok" : 145949
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T081158Z-6305",
+    "seed" : 6305,
+    "startedAt" : "2026-12-13T08:11:58Z",
+    "transfers" : 144411,
+    "violations" : 1278
+  }, {
+    "checkerMs" : 1196,
+    "durationMs" : 159995,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 4,
+      "KILL" : 9,
+      "LATENCY" : 3,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 34,
+      "notApplied" : 299,
+      "unsettled" : 333
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T081518Z-6306/summary.json",
+    "mutation" : "commit-offset-first",
+    "mutationDetected" : false,
+    "ops" : {
+      "fail" : 963,
+      "info" : 1702,
+      "invoked" : 67058,
+      "ok" : 64393
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T081518Z-6306",
+    "seed" : 6306,
+    "startedAt" : "2026-12-13T08:15:18Z",
+    "transfers" : 63707,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2950,
+    "durationMs" : 203449,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 4,
+      "DUPLICATE_BURST" : 9,
+      "KILL" : 5,
+      "LATENCY" : 1,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 3,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 26,
+      "unsettled" : 26
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T081758Z-6307/summary.json",
+    "mutation" : "commit-offset-first",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3399,
+      "info" : 19,
+      "invoked" : 167849,
+      "ok" : 164431
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T081758Z-6307",
+    "seed" : 6307,
+    "startedAt" : "2026-12-13T08:17:58Z",
+    "transfers" : 162727,
+    "violations" : 2470
+  }, {
+    "checkerMs" : 2657,
+    "durationMs" : 214127,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 4,
+      "LATENCY" : 7,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 8,
+      "RESET_PEER" : 0,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 4,
+      "notApplied" : 91,
+      "unsettled" : 95
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T082121Z-6308/summary.json",
+    "mutation" : "commit-offset-first",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2697,
+      "info" : 504,
+      "invoked" : 167923,
+      "ok" : 164722
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T082121Z-6308",
+    "seed" : 6308,
+    "startedAt" : "2026-12-13T08:21:21Z",
+    "transfers" : 163008,
+    "violations" : 1598
+  }, {
+    "checkerMs" : 2633,
+    "durationMs" : 187285,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 4,
+      "LATENCY" : 1,
+      "PAUSE" : 8,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 131,
+      "unsettled" : 131
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T082455Z-6309/summary.json",
+    "mutation" : "commit-offset-first",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2233,
+      "info" : 660,
+      "invoked" : 135508,
+      "ok" : 132615
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T082455Z-6309",
+    "seed" : 6309,
+    "startedAt" : "2026-12-13T08:24:55Z",
+    "transfers" : 131213,
+    "violations" : 1282
+  }, {
+    "checkerMs" : 1929,
+    "durationMs" : 162166,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 5,
+      "LATENCY" : 4,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 5,
+      "TIMEOUT" : 0
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 13,
+      "notApplied" : 162,
+      "unsettled" : 175
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T083757Z-6200/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 1444,
+      "info" : 999,
+      "invoked" : 100197,
+      "ok" : 97754
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T083757Z-6200",
+    "seed" : 6200,
+    "startedAt" : "2026-12-13T08:37:57Z",
+    "transfers" : 96696,
+    "violations" : 98246
+  }, {
+    "checkerMs" : 2781,
+    "durationMs" : 185697,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 4,
+      "KILL" : 4,
+      "LATENCY" : 2,
+      "PAUSE" : 7,
+      "REORDER_BURST" : 8,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 0,
+      "unsettled" : 0
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T084039Z-6201/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2285,
+      "info" : 55,
+      "invoked" : 159650,
+      "ok" : 157310
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T084039Z-6201",
+    "seed" : 6201,
+    "startedAt" : "2026-12-13T08:40:39Z",
+    "transfers" : 155634,
+    "violations" : 157580
+  }, {
+    "checkerMs" : 3231,
+    "durationMs" : 180879,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 0,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 8,
+      "LATENCY" : 2,
+      "PAUSE" : 3,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 7
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 112,
+      "unsettled" : 112
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T084345Z-6202/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3053,
+      "info" : 626,
+      "invoked" : 177538,
+      "ok" : 173859
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T084345Z-6202",
+    "seed" : 6202,
+    "startedAt" : "2026-12-13T08:43:45Z",
+    "transfers" : 171989,
+    "violations" : 173901
+  }, {
+    "checkerMs" : 4533,
+    "durationMs" : 239678,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 8,
+      "DUPLICATE_BURST" : 9,
+      "KILL" : 7,
+      "LATENCY" : 1,
+      "PAUSE" : 3,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 0,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 16,
+      "notApplied" : 111,
+      "unsettled" : 127
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T084646Z-6203/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 4800,
+      "info" : 786,
+      "invoked" : 251741,
+      "ok" : 246155
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T084646Z-6203",
+    "seed" : 6203,
+    "startedAt" : "2026-12-13T08:46:46Z",
+    "transfers" : 243678,
+    "violations" : 245364
+  }, {
+    "checkerMs" : 3210,
+    "durationMs" : 175619,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 4,
+      "KILL" : 8,
+      "LATENCY" : 4,
+      "PAUSE" : 3,
+      "REORDER_BURST" : 9,
+      "RESET_PEER" : 1,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 20,
+      "notApplied" : 206,
+      "unsettled" : 226
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T085045Z-6204/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2942,
+      "info" : 1259,
+      "invoked" : 174564,
+      "ok" : 170363
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T085045Z-6204",
+    "seed" : 6204,
+    "startedAt" : "2026-12-13T08:50:45Z",
+    "transfers" : 168609,
+    "violations" : 170002
+  }, {
+    "checkerMs" : 2061,
+    "durationMs" : 175811,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 4,
+      "LATENCY" : 3,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 34,
+      "notApplied" : 126,
+      "unsettled" : 160
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T085341Z-6205/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 1886,
+      "info" : 676,
+      "invoked" : 116290,
+      "ok" : 113728
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T085341Z-6205",
+    "seed" : 6205,
+    "startedAt" : "2026-12-13T08:53:41Z",
+    "transfers" : 112511,
+    "violations" : 113955
+  }, {
+    "checkerMs" : 1561,
+    "durationMs" : 173512,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 7,
+      "LATENCY" : 3,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 1,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 17,
+      "notApplied" : 159,
+      "unsettled" : 176
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T085637Z-6206/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 1606,
+      "info" : 928,
+      "invoked" : 95158,
+      "ok" : 92624
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T085637Z-6206",
+    "seed" : 6206,
+    "startedAt" : "2026-12-13T08:56:37Z",
+    "transfers" : 91586,
+    "violations" : 92953
+  }, {
+    "checkerMs" : 2350,
+    "durationMs" : 168771,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 5,
+      "LATENCY" : 1,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 5
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 4,
+      "notApplied" : 167,
+      "unsettled" : 171
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T085930Z-6207/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3098,
+      "info" : 963,
+      "invoked" : 150218,
+      "ok" : 146157
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T085930Z-6207",
+    "seed" : 6207,
+    "startedAt" : "2026-12-13T08:59:30Z",
+    "transfers" : 144575,
+    "violations" : 145448
+  }, {
+    "checkerMs" : 2768,
+    "durationMs" : 179104,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 8,
+      "KILL" : 5,
+      "LATENCY" : 3,
+      "PAUSE" : 7,
+      "REORDER_BURST" : 2,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 29,
+      "notApplied" : 348,
+      "unsettled" : 377
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T090219Z-6208/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2902,
+      "info" : 2113,
+      "invoked" : 163171,
+      "ok" : 158156
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T090219Z-6208",
+    "seed" : 6208,
+    "startedAt" : "2026-12-13T09:02:19Z",
+    "transfers" : 156514,
+    "violations" : 157783
+  }, {
+    "checkerMs" : 2237,
+    "durationMs" : 179436,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 7,
+      "LATENCY" : 4,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 28,
+      "notApplied" : 176,
+      "unsettled" : 204
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T090518Z-6209/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2311,
+      "info" : 1214,
+      "invoked" : 139769,
+      "ok" : 136244
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T090518Z-6209",
+    "seed" : 6209,
+    "startedAt" : "2026-12-13T09:05:18Z",
+    "transfers" : 134807,
+    "violations" : 136018
+  }, {
+    "checkerMs" : 2610,
+    "durationMs" : 200503,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 8,
+      "KILL" : 4,
+      "LATENCY" : 2,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 2,
+      "notApplied" : 75,
+      "unsettled" : 77
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T090818Z-6210/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3194,
+      "info" : 466,
+      "invoked" : 164419,
+      "ok" : 160759
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T090818Z-6210",
+    "seed" : 6210,
+    "startedAt" : "2026-12-13T09:08:18Z",
+    "transfers" : 159066,
+    "violations" : 160597
+  }, {
+    "checkerMs" : 2346,
+    "durationMs" : 167256,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 7,
+      "LATENCY" : 1,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 5
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 160,
+      "unsettled" : 160
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T091138Z-6211/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2365,
+      "info" : 833,
+      "invoked" : 135954,
+      "ok" : 132756
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T091138Z-6211",
+    "seed" : 6211,
+    "startedAt" : "2026-12-13T09:11:38Z",
+    "transfers" : 131315,
+    "violations" : 132814
+  }, {
+    "checkerMs" : 3395,
+    "durationMs" : 216885,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 9,
+      "LATENCY" : 6,
+      "PAUSE" : 3,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 14,
+      "notApplied" : 99,
+      "unsettled" : 113
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T091426Z-6212/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 4167,
+      "info" : 643,
+      "invoked" : 203592,
+      "ok" : 198782
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T091426Z-6212",
+    "seed" : 6212,
+    "startedAt" : "2026-12-13T09:14:26Z",
+    "transfers" : 196701,
+    "violations" : 197672
+  }, {
+    "checkerMs" : 3628,
+    "durationMs" : 206923,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 4,
+      "LATENCY" : 2,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 0,
+      "unsettled" : 0
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T091803Z-6213/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 3837,
+      "info" : 34,
+      "invoked" : 199287,
+      "ok" : 195416
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T091803Z-6213",
+    "seed" : 6213,
+    "startedAt" : "2026-12-13T09:18:03Z",
+    "transfers" : 193401,
+    "violations" : 194927
+  }, {
+    "checkerMs" : 1960,
+    "durationMs" : 159816,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 7,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 6,
+      "LATENCY" : 1,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 34,
+      "notApplied" : 268,
+      "unsettled" : 302
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T092130Z-6214/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 1825,
+      "info" : 1670,
+      "invoked" : 118986,
+      "ok" : 115491
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T092130Z-6214",
+    "seed" : 6214,
+    "startedAt" : "2026-12-13T09:21:30Z",
+    "transfers" : 114299,
+    "violations" : 115486
+  }, {
+    "checkerMs" : 1918,
+    "durationMs" : 169880,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 6,
+      "LATENCY" : 3,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 16,
+      "notApplied" : 191,
+      "unsettled" : 207
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T092409Z-6215/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 1764,
+      "info" : 1189,
+      "invoked" : 115240,
+      "ok" : 112287
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T092409Z-6215",
+    "seed" : 6215,
+    "startedAt" : "2026-12-13T09:24:09Z",
+    "transfers" : 111082,
+    "violations" : 112514
+  }, {
+    "checkerMs" : 2295,
+    "durationMs" : 175004,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 7,
+      "LATENCY" : 4,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 160,
+      "unsettled" : 160
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T092659Z-6216/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 1997,
+      "info" : 850,
+      "invoked" : 119760,
+      "ok" : 116913
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T092659Z-6216",
+    "seed" : 6216,
+    "startedAt" : "2026-12-13T09:26:59Z",
+    "transfers" : 115678,
+    "violations" : 117010
+  }, {
+    "checkerMs" : 1938,
+    "durationMs" : 161520,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 0,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 3,
+      "LATENCY" : 1,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 5,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 10,
+      "notApplied" : 181,
+      "unsettled" : 191
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T092954Z-6217/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 1577,
+      "info" : 1008,
+      "invoked" : 103575,
+      "ok" : 100990
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T092954Z-6217",
+    "seed" : 6217,
+    "startedAt" : "2026-12-13T09:29:54Z",
+    "transfers" : 99918,
+    "violations" : 101170
+  }, {
+    "checkerMs" : 2896,
+    "durationMs" : 189620,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 7,
+      "LATENCY" : 2,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 223,
+      "unsettled" : 223
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T093236Z-6218/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2915,
+      "info" : 1250,
+      "invoked" : 153659,
+      "ok" : 149494
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T093236Z-6218",
+    "seed" : 6218,
+    "startedAt" : "2026-12-13T09:32:36Z",
+    "transfers" : 147887,
+    "violations" : 149679
+  }, {
+    "checkerMs" : 2445,
+    "durationMs" : 186682,
+    "failedInvariants" : [ "I6-effectively-once" ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 4,
+      "KILL" : 10,
+      "LATENCY" : 3,
+      "PAUSE" : 3,
+      "REORDER_BURST" : 9,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "e6f34d0",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 3,
+      "notApplied" : 255,
+      "unsettled" : 258
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T093546Z-6219/summary.json",
+    "mutation" : "skip-inbox",
+    "mutationDetected" : true,
+    "ops" : {
+      "fail" : 2218,
+      "info" : 1278,
+      "invoked" : 123130,
+      "ok" : 119634
+    },
+    "outcome" : "FAIL",
+    "runId" : "20261213T093546Z-6219",
+    "seed" : 6219,
+    "startedAt" : "2026-12-13T09:35:46Z",
+    "transfers" : 118371,
+    "violations" : 120271
+  }, {
+    "checkerMs" : 3222,
+    "durationMs" : 209557,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 4,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 6,
+      "LATENCY" : 2,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 1,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 222,
+      "unsettled" : 222
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T133023Z-1000/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2404,
+      "info" : 1189,
+      "invoked" : 159942,
+      "ok" : 156349
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T133023Z-1000",
+    "seed" : 1000,
+    "startedAt" : "2026-12-13T13:30:23Z",
+    "transfers" : 154761,
+    "violations" : 0
+  }, {
+    "checkerMs" : 3216,
+    "durationMs" : 207226,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 5,
+      "LATENCY" : 2,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 0,
+      "unsettled" : 0
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T133353Z-1001/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2774,
+      "info" : 22,
+      "invoked" : 157843,
+      "ok" : 155047
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T133353Z-1001",
+    "seed" : 1001,
+    "startedAt" : "2026-12-13T13:33:53Z",
+    "transfers" : 153399,
+    "violations" : 0
+  }, {
+    "checkerMs" : 1834,
+    "durationMs" : 172265,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 4,
+      "LATENCY" : 2,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 114,
+      "notApplied" : 51,
+      "unsettled" : 165
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T133720Z-1002/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 1531,
+      "info" : 865,
+      "invoked" : 94361,
+      "ok" : 91965
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T133720Z-1002",
+    "seed" : 1002,
+    "startedAt" : "2026-12-13T13:37:20Z",
+    "transfers" : 91022,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2877,
+    "durationMs" : 164318,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 2,
+      "KILL" : 2,
+      "LATENCY" : 5,
+      "PAUSE" : 9,
+      "REORDER_BURST" : 9,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 45,
+      "notApplied" : 1,
+      "unsettled" : 46
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T134012Z-1003/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2030,
+      "info" : 317,
+      "invoked" : 129384,
+      "ok" : 127037
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T134012Z-1003",
+    "seed" : 1003,
+    "startedAt" : "2026-12-13T13:40:12Z",
+    "transfers" : 125736,
+    "violations" : 0
+  }, {
+    "checkerMs" : 3185,
+    "durationMs" : 192414,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 0,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 6,
+      "LATENCY" : 5,
+      "PAUSE" : 7,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 16,
+      "notApplied" : 206,
+      "unsettled" : 222
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T134257Z-1004/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 3184,
+      "info" : 1208,
+      "invoked" : 159749,
+      "ok" : 155357
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T134257Z-1004",
+    "seed" : 1004,
+    "startedAt" : "2026-12-13T13:42:57Z",
+    "transfers" : 153706,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2325,
+    "durationMs" : 195209,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 7,
+      "LATENCY" : 3,
+      "PAUSE" : 3,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 16,
+      "notApplied" : 283,
+      "unsettled" : 299
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T134609Z-1005/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2496,
+      "info" : 1506,
+      "invoked" : 132058,
+      "ok" : 128056
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T134609Z-1005",
+    "seed" : 1005,
+    "startedAt" : "2026-12-13T13:46:09Z",
+    "transfers" : 126664,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2487,
+    "durationMs" : 191516,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 5,
+      "LATENCY" : 3,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 0
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 15,
+      "notApplied" : 270,
+      "unsettled" : 285
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T134924Z-1006/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2311,
+      "info" : 1521,
+      "invoked" : 141803,
+      "ok" : 137971
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T134924Z-1006",
+    "seed" : 1006,
+    "startedAt" : "2026-12-13T13:49:24Z",
+    "transfers" : 136511,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2473,
+    "durationMs" : 174144,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 5,
+      "LATENCY" : 1,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 6
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 17,
+      "notApplied" : 221,
+      "unsettled" : 238
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T135236Z-1007/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2019,
+      "info" : 1310,
+      "invoked" : 126271,
+      "ok" : 122942
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T135236Z-1007",
+    "seed" : 1007,
+    "startedAt" : "2026-12-13T13:52:36Z",
+    "transfers" : 121682,
+    "violations" : 0
+  }, {
+    "checkerMs" : 4074,
+    "durationMs" : 243417,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 5,
+      "LATENCY" : 4,
+      "PAUSE" : 7,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 3,
+      "notApplied" : 73,
+      "unsettled" : 76
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T135530Z-1008/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 4493,
+      "info" : 402,
+      "invoked" : 212833,
+      "ok" : 207938
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T135530Z-1008",
+    "seed" : 1008,
+    "startedAt" : "2026-12-13T13:55:30Z",
+    "transfers" : 205738,
+    "violations" : 0
+  }, {
+    "checkerMs" : 3057,
+    "durationMs" : 207603,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 4,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 8,
+      "LATENCY" : 5,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 1,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 30,
+      "notApplied" : 256,
+      "unsettled" : 286
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T135933Z-1009/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 3607,
+      "info" : 1554,
+      "invoked" : 174864,
+      "ok" : 169703
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T135933Z-1009",
+    "seed" : 1009,
+    "startedAt" : "2026-12-13T13:59:33Z",
+    "transfers" : 167925,
+    "violations" : 0
+  }, {
+    "checkerMs" : 1377,
+    "durationMs" : 151853,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 7,
+      "LATENCY" : 3,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 18,
+      "notApplied" : 376,
+      "unsettled" : 394
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T140301Z-1010/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 959,
+      "info" : 2120,
+      "invoked" : 70437,
+      "ok" : 67358
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T140301Z-1010",
+    "seed" : 1010,
+    "startedAt" : "2026-12-13T14:03:01Z",
+    "transfers" : 66628,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2460,
+    "durationMs" : 191361,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 9,
+      "LATENCY" : 2,
+      "PAUSE" : 2,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 7,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 1,
+      "notApplied" : 31,
+      "unsettled" : 32
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T140533Z-1011/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2453,
+      "info" : 4,
+      "invoked" : 117756,
+      "ok" : 115299
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T140533Z-1011",
+    "seed" : 1011,
+    "startedAt" : "2026-12-13T14:05:33Z",
+    "transfers" : 114045,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2823,
+    "durationMs" : 203113,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 6,
+      "LATENCY" : 2,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 1,
+      "TIMEOUT" : 5
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 97,
+      "unsettled" : 97
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T140844Z-1012/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2823,
+      "info" : 482,
+      "invoked" : 155886,
+      "ok" : 152581
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T140844Z-1012",
+    "seed" : 1012,
+    "startedAt" : "2026-12-13T14:08:44Z",
+    "transfers" : 151002,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2895,
+    "durationMs" : 201649,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 4,
+      "KILL" : 6,
+      "LATENCY" : 2,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 8,
+      "RESET_PEER" : 5,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 10,
+      "notApplied" : 226,
+      "unsettled" : 236
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T141207Z-1013/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2947,
+      "info" : 1220,
+      "invoked" : 162976,
+      "ok" : 158809
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T141207Z-1013",
+    "seed" : 1013,
+    "startedAt" : "2026-12-13T14:12:07Z",
+    "transfers" : 157138,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2006,
+    "durationMs" : 218722,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 8,
+      "LATENCY" : 1,
+      "PAUSE" : 3,
+      "REORDER_BURST" : 3,
+      "RESET_PEER" : 1,
+      "TIMEOUT" : 6
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 17,
+      "notApplied" : 146,
+      "unsettled" : 163
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T141529Z-1014/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 1974,
+      "info" : 776,
+      "invoked" : 109033,
+      "ok" : 106283
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T141529Z-1014",
+    "seed" : 1014,
+    "startedAt" : "2026-12-13T14:15:29Z",
+    "transfers" : 105136,
+    "violations" : 0
+  }, {
+    "checkerMs" : 3837,
+    "durationMs" : 255531,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 6,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 7,
+      "LATENCY" : 2,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 0,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 32,
+      "unsettled" : 32
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T141908Z-1015/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 4024,
+      "info" : 194,
+      "invoked" : 212399,
+      "ok" : 208181
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T141908Z-1015",
+    "seed" : 1015,
+    "startedAt" : "2026-12-13T14:19:08Z",
+    "transfers" : 206020,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2723,
+    "durationMs" : 185799,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 8,
+      "LATENCY" : 4,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 0,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 1,
+      "notApplied" : 112,
+      "unsettled" : 113
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T142323Z-1016/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 1987,
+      "info" : 690,
+      "invoked" : 114068,
+      "ok" : 111391
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T142323Z-1016",
+    "seed" : 1016,
+    "startedAt" : "2026-12-13T14:23:23Z",
+    "transfers" : 110192,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2142,
+    "durationMs" : 172608,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 3,
+      "KILL" : 6,
+      "LATENCY" : 2,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 113,
+      "notApplied" : 248,
+      "unsettled" : 361
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T142629Z-1017/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 1404,
+      "info" : 1999,
+      "invoked" : 96811,
+      "ok" : 93408
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T142629Z-1017",
+    "seed" : 1017,
+    "startedAt" : "2026-12-13T14:26:29Z",
+    "transfers" : 92481,
+    "violations" : 0
+  }, {
+    "checkerMs" : 1752,
+    "durationMs" : 174162,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 4,
+      "DUPLICATE_BURST" : 8,
+      "KILL" : 6,
+      "LATENCY" : 2,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 222,
+      "unsettled" : 222
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T142922Z-1018/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 1367,
+      "info" : 1224,
+      "invoked" : 97123,
+      "ok" : 94532
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T142922Z-1018",
+    "seed" : 1018,
+    "startedAt" : "2026-12-13T14:29:22Z",
+    "transfers" : 93489,
+    "violations" : 0
+  }, {
+    "checkerMs" : 3611,
+    "durationMs" : 242150,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 4,
+      "DUPLICATE_BURST" : 3,
+      "KILL" : 9,
+      "LATENCY" : 1,
+      "PAUSE" : 3,
+      "REORDER_BURST" : 9,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 4,
+      "notApplied" : 154,
+      "unsettled" : 158
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T143216Z-1019/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2555,
+      "info" : 932,
+      "invoked" : 181448,
+      "ok" : 177961
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T143216Z-1019",
+    "seed" : 1019,
+    "startedAt" : "2026-12-13T14:32:16Z",
+    "transfers" : 176081,
+    "violations" : 0
+  }, {
+    "checkerMs" : 1970,
+    "durationMs" : 168321,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 4,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 3,
+      "LATENCY" : 1,
+      "PAUSE" : 9,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 1,
+      "notApplied" : 216,
+      "unsettled" : 217
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T143618Z-1020/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 1317,
+      "info" : 1310,
+      "invoked" : 111587,
+      "ok" : 108960
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T143618Z-1020",
+    "seed" : 1020,
+    "startedAt" : "2026-12-13T14:36:18Z",
+    "transfers" : 107780,
+    "violations" : 0
+  }, {
+    "checkerMs" : 3140,
+    "durationMs" : 199556,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 5,
+      "LATENCY" : 5,
+      "PAUSE" : 7,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 49,
+      "unsettled" : 49
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T143907Z-1021/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 3296,
+      "info" : 322,
+      "invoked" : 173069,
+      "ok" : 169451
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T143907Z-1021",
+    "seed" : 1021,
+    "startedAt" : "2026-12-13T14:39:07Z",
+    "transfers" : 167744,
+    "violations" : 0
+  }, {
+    "checkerMs" : 1907,
+    "durationMs" : 172218,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 9,
+      "LATENCY" : 4,
+      "PAUSE" : 3,
+      "REORDER_BURST" : 8,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 2,
+      "notApplied" : 263,
+      "unsettled" : 265
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T144226Z-1022/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 1632,
+      "info" : 1388,
+      "invoked" : 104449,
+      "ok" : 101429
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T144226Z-1022",
+    "seed" : 1022,
+    "startedAt" : "2026-12-13T14:42:26Z",
+    "transfers" : 100326,
+    "violations" : 0
+  }, {
+    "checkerMs" : 1945,
+    "durationMs" : 168203,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 0,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 9,
+      "LATENCY" : 2,
+      "PAUSE" : 2,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 6
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 16,
+      "notApplied" : 272,
+      "unsettled" : 288
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T144518Z-1023/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 1630,
+      "info" : 1555,
+      "invoked" : 97730,
+      "ok" : 94545
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T144518Z-1023",
+    "seed" : 1023,
+    "startedAt" : "2026-12-13T14:45:18Z",
+    "transfers" : 93486,
+    "violations" : 0
+  }, {
+    "checkerMs" : 4532,
+    "durationMs" : 263797,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 4,
+      "DUPLICATE_BURST" : 4,
+      "KILL" : 7,
+      "LATENCY" : 4,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 9,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 0,
+      "unsettled" : 0
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T144807Z-1024/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 4692,
+      "info" : 1,
+      "invoked" : 241879,
+      "ok" : 237186
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T144807Z-1024",
+    "seed" : 1024,
+    "startedAt" : "2026-12-13T14:48:07Z",
+    "transfers" : 234684,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2506,
+    "durationMs" : 172086,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 9,
+      "KILL" : 4,
+      "LATENCY" : 3,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 32,
+      "unsettled" : 32
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T145231Z-1025/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2227,
+      "info" : 45,
+      "invoked" : 124342,
+      "ok" : 122070
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T145231Z-1025",
+    "seed" : 1025,
+    "startedAt" : "2026-12-13T14:52:31Z",
+    "transfers" : 120763,
+    "violations" : 0
+  }, {
+    "checkerMs" : 3624,
+    "durationMs" : 225941,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 6,
+      "LATENCY" : 0,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 1,
+      "notApplied" : 127,
+      "unsettled" : 128
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T145523Z-1026/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 3383,
+      "info" : 611,
+      "invoked" : 195270,
+      "ok" : 191276
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T145523Z-1026",
+    "seed" : 1026,
+    "startedAt" : "2026-12-13T14:55:23Z",
+    "transfers" : 189292,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2210,
+    "durationMs" : 188657,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 4,
+      "LATENCY" : 5,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 9,
+      "notApplied" : 70,
+      "unsettled" : 79
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T145909Z-1027/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2147,
+      "info" : 296,
+      "invoked" : 123223,
+      "ok" : 120780
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T145909Z-1027",
+    "seed" : 1027,
+    "startedAt" : "2026-12-13T14:59:09Z",
+    "transfers" : 119465,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2332,
+    "durationMs" : 170793,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 6,
+      "LATENCY" : 1,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 5
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 19,
+      "notApplied" : 157,
+      "unsettled" : 176
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T150217Z-1028/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 1956,
+      "info" : 837,
+      "invoked" : 121415,
+      "ok" : 118622
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T150217Z-1028",
+    "seed" : 1028,
+    "startedAt" : "2026-12-13T15:02:17Z",
+    "transfers" : 117388,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2065,
+    "durationMs" : 202000,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 5,
+      "LATENCY" : 4,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 5,
+      "TIMEOUT" : 0
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 32,
+      "notApplied" : 143,
+      "unsettled" : 175
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T150508Z-1029/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2110,
+      "info" : 943,
+      "invoked" : 116860,
+      "ok" : 113807
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T150508Z-1029",
+    "seed" : 1029,
+    "startedAt" : "2026-12-13T15:05:08Z",
+    "transfers" : 112627,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2017,
+    "durationMs" : 183895,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 6,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 7,
+      "LATENCY" : 2,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 1,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : "nemesis",
+    "keys" : {
+      "applied" : 44,
+      "notApplied" : 353,
+      "unsettled" : 397
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T150830Z-1030/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2122,
+      "info" : 2057,
+      "invoked" : 115162,
+      "ok" : 110983
+    },
+    "outcome" : "INCONCLUSIVE",
+    "runId" : "20261213T150830Z-1030",
+    "seed" : 1030,
+    "startedAt" : "2026-12-13T15:08:30Z",
+    "transfers" : 109802,
+    "violations" : 0
+  }, {
+    "checkerMs" : 3338,
+    "durationMs" : 218490,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 1,
+      "LATENCY" : 4,
+      "PAUSE" : 8,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 2,
+      "unsettled" : 2
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T151134Z-1031/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 3120,
+      "info" : 27,
+      "invoked" : 186429,
+      "ok" : 183282
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T151134Z-1031",
+    "seed" : 1031,
+    "startedAt" : "2026-12-13T15:11:34Z",
+    "transfers" : 181349,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2236,
+    "durationMs" : 178063,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 9,
+      "KILL" : 6,
+      "LATENCY" : 4,
+      "PAUSE" : 3,
+      "REORDER_BURST" : 2,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 2,
+      "notApplied" : 382,
+      "unsettled" : 384
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T151513Z-1032/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 1730,
+      "info" : 2032,
+      "invoked" : 128195,
+      "ok" : 124433
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T151513Z-1032",
+    "seed" : 1032,
+    "startedAt" : "2026-12-13T15:15:13Z",
+    "transfers" : 123112,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2661,
+    "durationMs" : 192774,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 3,
+      "KILL" : 2,
+      "LATENCY" : 5,
+      "PAUSE" : 7,
+      "REORDER_BURST" : 9,
+      "RESET_PEER" : 7,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 62,
+      "notApplied" : 34,
+      "unsettled" : 96
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T151811Z-1033/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2291,
+      "info" : 642,
+      "invoked" : 145237,
+      "ok" : 142304
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T151811Z-1033",
+    "seed" : 1033,
+    "startedAt" : "2026-12-13T15:18:11Z",
+    "transfers" : 140809,
+    "violations" : 0
+  }, {
+    "checkerMs" : 4179,
+    "durationMs" : 242932,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 4,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 6,
+      "LATENCY" : 3,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 1,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 64,
+      "notApplied" : 79,
+      "unsettled" : 143
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T152124Z-1034/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 3545,
+      "info" : 769,
+      "invoked" : 220606,
+      "ok" : 216292
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T152124Z-1034",
+    "seed" : 1034,
+    "startedAt" : "2026-12-13T15:21:24Z",
+    "transfers" : 214109,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2650,
+    "durationMs" : 175129,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 4,
+      "DUPLICATE_BURST" : 4,
+      "KILL" : 5,
+      "LATENCY" : 0,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 17,
+      "notApplied" : 301,
+      "unsettled" : 318
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T152527Z-1035/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2616,
+      "info" : 1683,
+      "invoked" : 129981,
+      "ok" : 125682
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T152527Z-1035",
+    "seed" : 1035,
+    "startedAt" : "2026-12-13T15:25:27Z",
+    "transfers" : 124379,
+    "violations" : 0
+  }, {
+    "checkerMs" : 3900,
+    "durationMs" : 243627,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 6,
+      "LATENCY" : 6,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 4,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 190,
+      "unsettled" : 190
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T152822Z-1036/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 3166,
+      "info" : 930,
+      "invoked" : 189782,
+      "ok" : 185686
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T152822Z-1036",
+    "seed" : 1036,
+    "startedAt" : "2026-12-13T15:28:22Z",
+    "transfers" : 183757,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2946,
+    "durationMs" : 184970,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 4,
+      "KILL" : 3,
+      "LATENCY" : 0,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 8,
+      "RESET_PEER" : 6,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : "nemesis",
+    "keys" : {
+      "applied" : 43,
+      "notApplied" : 258,
+      "unsettled" : 301
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T153225Z-1037/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 3058,
+      "info" : 1644,
+      "invoked" : 165405,
+      "ok" : 160703
+    },
+    "outcome" : "INCONCLUSIVE",
+    "runId" : "20261213T153225Z-1037",
+    "seed" : 1037,
+    "startedAt" : "2026-12-13T15:32:25Z",
+    "transfers" : 159062,
+    "violations" : 0
+  }, {
+    "checkerMs" : 5023,
+    "durationMs" : 272643,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 4,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 3,
+      "LATENCY" : 2,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 1,
+      "TIMEOUT" : 4
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 16,
+      "notApplied" : 47,
+      "unsettled" : 63
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T153530Z-1038/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 5083,
+      "info" : 353,
+      "invoked" : 255803,
+      "ok" : 250367
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T153530Z-1038",
+    "seed" : 1038,
+    "startedAt" : "2026-12-13T15:35:30Z",
+    "transfers" : 247808,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2401,
+    "durationMs" : 185634,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 8,
+      "KILL" : 5,
+      "LATENCY" : 4,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 5,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 1,
+      "notApplied" : 141,
+      "unsettled" : 142
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T154003Z-1039/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2002,
+      "info" : 769,
+      "invoked" : 128870,
+      "ok" : 126099
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T154003Z-1039",
+    "seed" : 1039,
+    "startedAt" : "2026-12-13T15:40:03Z",
+    "transfers" : 124804,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2436,
+    "durationMs" : 194268,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 1,
+      "DUPLICATE_BURST" : 4,
+      "KILL" : 7,
+      "LATENCY" : 6,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 8,
+      "RESET_PEER" : 1,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 98,
+      "unsettled" : 98
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T154309Z-1040/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 1959,
+      "info" : 568,
+      "invoked" : 129061,
+      "ok" : 126534
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T154309Z-1040",
+    "seed" : 1040,
+    "startedAt" : "2026-12-13T15:43:09Z",
+    "transfers" : 125221,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2639,
+    "durationMs" : 199973,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 6,
+      "LATENCY" : 3,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 0
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 14,
+      "notApplied" : 191,
+      "unsettled" : 205
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T154623Z-1041/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2106,
+      "info" : 1073,
+      "invoked" : 126439,
+      "ok" : 123260
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T154623Z-1041",
+    "seed" : 1041,
+    "startedAt" : "2026-12-13T15:46:23Z",
+    "transfers" : 121953,
+    "violations" : 0
+  }, {
+    "checkerMs" : 3496,
+    "durationMs" : 195604,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 7,
+      "LATENCY" : 3,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 5
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 1,
+      "notApplied" : 157,
+      "unsettled" : 158
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T154943Z-1042/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2754,
+      "info" : 917,
+      "invoked" : 171139,
+      "ok" : 167468
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T154943Z-1042",
+    "seed" : 1042,
+    "startedAt" : "2026-12-13T15:49:43Z",
+    "transfers" : 165760,
+    "violations" : 0
+  }, {
+    "checkerMs" : 3460,
+    "durationMs" : 238084,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 8,
+      "LATENCY" : 2,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 7,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 3
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 1,
+      "notApplied" : 172,
+      "unsettled" : 173
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T155259Z-1043/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2944,
+      "info" : 1027,
+      "invoked" : 190790,
+      "ok" : 186819
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T155259Z-1043",
+    "seed" : 1043,
+    "startedAt" : "2026-12-13T15:52:59Z",
+    "transfers" : 184856,
+    "violations" : 0
+  }, {
+    "checkerMs" : 3120,
+    "durationMs" : 188442,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 2,
+      "LATENCY" : 3,
+      "PAUSE" : 7,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 1,
+      "notApplied" : 62,
+      "unsettled" : 63
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T155657Z-1044/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2566,
+      "info" : 256,
+      "invoked" : 146027,
+      "ok" : 143205
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T155657Z-1044",
+    "seed" : 1044,
+    "startedAt" : "2026-12-13T15:56:57Z",
+    "transfers" : 141693,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2942,
+    "durationMs" : 184196,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 5,
+      "DUPLICATE_BURST" : 6,
+      "KILL" : 8,
+      "LATENCY" : 3,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 7,
+      "notApplied" : 216,
+      "unsettled" : 223
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T160005Z-1045/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2948,
+      "info" : 1424,
+      "invoked" : 164489,
+      "ok" : 160117
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T160005Z-1045",
+    "seed" : 1045,
+    "startedAt" : "2026-12-13T16:00:05Z",
+    "transfers" : 158441,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2957,
+    "durationMs" : 207715,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 4,
+      "DUPLICATE_BURST" : 7,
+      "KILL" : 5,
+      "LATENCY" : 2,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 2,
+      "TIMEOUT" : 1
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 43,
+      "notApplied" : 83,
+      "unsettled" : 126
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T160309Z-1046/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2739,
+      "info" : 676,
+      "invoked" : 151359,
+      "ok" : 147944
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T160309Z-1046",
+    "seed" : 1046,
+    "startedAt" : "2026-12-13T16:03:09Z",
+    "transfers" : 146454,
+    "violations" : 0
+  }, {
+    "checkerMs" : 4970,
+    "durationMs" : 261890,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 5,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 4,
+      "LATENCY" : 2,
+      "PAUSE" : 6,
+      "REORDER_BURST" : 5,
+      "RESET_PEER" : 3,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 0,
+      "notApplied" : 0,
+      "unsettled" : 0
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T160637Z-1047/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 4103,
+      "info" : 36,
+      "invoked" : 225332,
+      "ok" : 221193
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T160637Z-1047",
+    "seed" : 1047,
+    "startedAt" : "2026-12-13T16:06:37Z",
+    "transfers" : 218932,
+    "violations" : 0
+  }, {
+    "checkerMs" : 3984,
+    "durationMs" : 231794,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 2,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 5,
+      "LATENCY" : 2,
+      "PAUSE" : 5,
+      "REORDER_BURST" : 6,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 2,
+      "notApplied" : 157,
+      "unsettled" : 159
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T161059Z-1048/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 3570,
+      "info" : 833,
+      "invoked" : 196574,
+      "ok" : 192171
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T161059Z-1048",
+    "seed" : 1048,
+    "startedAt" : "2026-12-13T16:10:59Z",
+    "transfers" : 190172,
+    "violations" : 0
+  }, {
+    "checkerMs" : 2401,
+    "durationMs" : 194440,
+    "failedInvariants" : [ ],
+    "faults" : {
+      "DOWN" : 3,
+      "DUPLICATE_BURST" : 5,
+      "KILL" : 8,
+      "LATENCY" : 1,
+      "PAUSE" : 4,
+      "REORDER_BURST" : 8,
+      "RESET_PEER" : 4,
+      "TIMEOUT" : 2
+    },
+    "gitCommit" : "3e34384",
+    "inconclusiveReason" : null,
+    "keys" : {
+      "applied" : 48,
+      "notApplied" : 486,
+      "unsettled" : 534
+    },
+    "link" : "https://github.com/AurkoDatta/ledgerline/blob/main/results/runs/20261213T161451Z-1049/summary.json",
+    "mutation" : null,
+    "mutationDetected" : null,
+    "ops" : {
+      "fail" : 2071,
+      "info" : 3015,
+      "invoked" : 136647,
+      "ok" : 131561
+    },
+    "outcome" : "PASS",
+    "runId" : "20261213T161451Z-1049",
+    "seed" : 1049,
+    "startedAt" : "2026-12-13T16:14:51Z",
+    "transfers" : 130213,
+    "violations" : 0
+  } ]
+}
