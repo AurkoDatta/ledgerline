@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Opt in with: git config core.hooksPath scripts/git-hooks
+exec "$(git rev-parse --show-toplevel)/scripts/hooks/public-scan.sh" --pre-push
