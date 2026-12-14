@@ -67,7 +67,7 @@ rm plus.txt
 printf 'caf\xe9 %s\n' "$home_path" >latin1.txt
 git add latin1.txt
 check "a line with a non-UTF-8 byte is still scanned" 2 "$(LC_ALL=C.UTF-8 hook 'git commit -m "test: x"')"
-check "and the scan prints no awk or grep error" 0 "$(grep -cvE '^(public-scan blocked|latin1.txt:1: absolute home path|Take the data)' "$work/stderr")"
+check "and the scan prints no awk or grep error" 0 "$(grep -cvE '^(public-scan blocked|public-scan: warning: no pattern in |latin1.txt:1: absolute home path|Take the data)' "$work/stderr")"
 git rm -q --cached latin1.txt
 rm latin1.txt
 
@@ -112,6 +112,41 @@ check "a non-ASCII pattern matches a non-ASCII file name" 2 "$(hook 'git commit 
 git rm -q --cached "$accented-notes.txt"
 rm "$accented-notes.txt"
 printf 'acme[- ]corp\n' >.claude/private-patterns.txt
+
+fresh nopatterns
+echo clean >clean.txt
+git add clean.txt
+check "with no patterns file anywhere a clean commit still passes" 0 "$(hook 'git commit -m "test: clean"')"
+grep -q '^public-scan: warning: no pattern in .claude/private-patterns.txt .*so private patterns were not checked$' "$work/stderr"
+check "and the scan warns that private patterns were not checked" 0 "$?"
+printf '# only a comment\r\n\r\n\n' >.claude/private-patterns.txt
+CLAUDE_PROJECT_DIR='' "$scan" --staged >/dev/null 2>"$work/stderr"
+check "a patterns file with only comments and blank lines also warns" 1 "$(grep -c '^public-scan: warning: no pattern in' "$work/stderr")"
+
+fresh worktree
+printf 'acme[- ]corp\n' >.claude/private-patterns.txt
+git worktree add -q -b wt "$work/worktree-linked"
+repo="$work/worktree-linked"
+cd "$repo" || exit 1
+echo 'built for ACME Corp' >clean.txt
+git add clean.txt
+check "a linked worktree applies the main working tree's patterns" 2 "$(hook 'git commit -m "test: x"')"
+grep -q "a pattern from the main working tree's .claude/private-patterns.txt" "$work/stderr"
+check "and names where the pattern came from" 0 "$?"
+check "and does not warn" 0 "$(grep -c 'public-scan: warning' "$work/stderr")"
+check "--staged run by hand in a linked worktree applies them too" 2 "$(CLAUDE_PROJECT_DIR='' "$scan" --staged >/dev/null 2>&1; echo $?)"
+git rm -q --cached clean.txt
+mkdir -p .claude
+printf 'globex\n' >.claude/private-patterns.txt
+echo 'built for Globex' >own.txt
+git add own.txt
+check "the worktree's own patterns file applies as well" 2 "$(hook 'git commit -m "test: x"')"
+git rm -q --cached own.txt
+git add clean.txt
+check "and the main tree's patterns still apply beside it" 2 "$(hook 'git commit -m "test: x"')"
+git -c core.hooksPath=/dev/null commit -qm 'test: main tree pattern'
+git config core.hooksPath "$work/worktree/hooks"
+check "pre-push from a linked worktree applies the main tree's patterns" 1 "$(push wt)"
 
 fresh merge
 git checkout -q -b side
