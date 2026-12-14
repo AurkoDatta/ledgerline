@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
@@ -41,12 +42,15 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
 /**
- * One fresh delivery topology: Postgres and Kafka on one Docker network, with the relay and the
- * consumer as real containers built from the app's exec jar. The api runs in the test JVM. Kafka uses
- * the stock container with an extra in-network listener; it is never killed in these tests, so its
- * mapped port stays valid. Relay and consumer are killed with SIGKILL and started again, so their
- * host ports are read from Docker after every start, never from Testcontainers' cache. Every host port
- * is published on 127.0.0.1 only, and host code connects to that address.
+ * One fresh delivery topology: the relay and the consumer as real containers built from the app's exec
+ * jar, each on two Docker networks, one shared with Postgres and one shared with Kafka. The api runs in
+ * the test JVM. Kafka uses the stock container with an extra in-network listener; it is never killed
+ * or moved in these tests, so its mapped port stays valid. Cutting an app off Kafka takes the app off
+ * the Kafka network and leaves the broker alone: on a Linux Docker engine a container that leaves and
+ * rejoins its network gets a new host port, which Kafka's advertised host listener would not follow.
+ * Relay and consumer are killed with SIGKILL and started again, so their host ports are read from
+ * Docker after every start, never from Testcontainers' cache. Every host port is published on
+ * 127.0.0.1 only, and host code connects to that address.
  */
 final class DeliveryTopology implements AutoCloseable {
 
@@ -78,6 +82,7 @@ final class DeliveryTopology implements AutoCloseable {
                     .build());
 
     private final Network network = Network.newNetwork();
+    private final Network kafkaNetwork = Network.newNetwork();
     private final PostgreSQLContainer postgres;
     private final KafkaContainer kafka;
     private final Map<String, GenericContainer<?>> apps = new LinkedHashMap<>();
@@ -102,7 +107,7 @@ final class DeliveryTopology implements AutoCloseable {
                         return LOOPBACK;
                     }
                 })
-                .withNetwork(network)
+                .withNetwork(kafkaNetwork)
                 .withNetworkAliases("kafka")
                 .withListener(KAFKA_INTERNAL)
                 .withEnv("KAFKA_AUTO_CREATE_TOPICS_ENABLE", "false");
@@ -129,7 +134,7 @@ final class DeliveryTopology implements AutoCloseable {
         env.put("LEDGERLINE_DB_HOST", "postgres");
         env.put("LEDGERLINE_KAFKA_BOOTSTRAP", KAFKA_INTERNAL);
         env.putAll(extraEnv);
-        GenericContainer<?> app = onLoopback(new AppContainer())
+        GenericContainer<?> app = onLoopback(new AppContainer(this::joinKafkaNetwork))
                 .withNetwork(network)
                 .withEnv(env)
                 .withExposedPorts(8080)
@@ -139,10 +144,18 @@ final class DeliveryTopology implements AutoCloseable {
         apps.put(name, app);
     }
 
-    /** An app role container, reached on 127.0.0.1. */
+    /** An app role container, reached on 127.0.0.1, put on the Kafka network before it starts. */
     private static final class AppContainer extends GenericContainer<AppContainer> {
-        AppContainer() {
+        private final Consumer<String> created;
+
+        AppContainer(Consumer<String> created) {
             super(APP_IMAGE);
+            this.created = created;
+        }
+
+        @Override
+        protected void containerIsCreated(String containerId) {
+            created.accept(containerId);
         }
 
         @Override
@@ -166,15 +179,69 @@ final class DeliveryTopology implements AutoCloseable {
 
     /** SIGKILL, then start the same container again and wait for a real health call to answer. */
     void killAndRestart(String name) {
-        String id = apps.get(name).getContainerId();
-        docker.killContainerCmd(id).withSignal("KILL").exec();
-        docker.startContainerCmd(id).exec();
-        awaitHealthy(name);
+        kill(name);
+        startStoppedApp(name);
+    }
+
+    /** SIGKILL only; the container stays, so {@link #startStoppedApp} can start it again. */
+    void kill(String name) {
+        docker.killContainerCmd(apps.get(name).getContainerId()).withSignal("KILL").exec();
     }
 
     /** Freezes every process in the container (docker pause); a later SIGKILL ends it where it stopped. */
     void pause(String name) {
         docker.pauseContainerCmd(apps.get(name).getContainerId()).exec();
+    }
+
+    /** Thaws a container frozen with {@link #pause}. */
+    void unpause(String name) {
+        docker.unpauseContainerCmd(apps.get(name).getContainerId()).exec();
+    }
+
+    /**
+     * Takes an app off the Kafka network; it keeps Postgres. What it sends to Kafka from then on is
+     * lost on the wire, so an app killed before {@link #reconnectToKafka} never reaches the broker.
+     */
+    void cutFromKafka(String name) {
+        docker.disconnectFromNetworkCmd().withNetworkId(kafkaNetwork.getId())
+                .withContainerId(apps.get(name).getContainerId()).withForce(true).exec();
+    }
+
+    /** Puts an app, running or stopped, back on the Kafka network. */
+    void reconnectToKafka(String name) {
+        joinKafkaNetwork(apps.get(name).getContainerId());
+    }
+
+    private void joinKafkaNetwork(String containerId) {
+        docker.connectToNetworkCmd().withNetworkId(kafkaNetwork.getId()).withContainerId(containerId).exec();
+    }
+
+    /** Waits until a container killed with {@link #kill} has exited, so none of its packets are still in flight. */
+    void awaitExited(String name) {
+        long deadline = System.nanoTime() + READY_TIMEOUT.toNanos();
+        while (Boolean.TRUE.equals(docker.inspectContainerCmd(apps.get(name).getContainerId()).exec()
+                .getState().getRunning())) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError(name + " still running " + READY_TIMEOUT + " after SIGKILL");
+            }
+            sleep(Duration.ofMillis(50));
+        }
+    }
+
+    /** A counter or gauge from an app's /actuator/prometheus, summed over its label sets; 0 when absent. */
+    double metric(String name, String metric) {
+        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+        URI uri = URI.create("http://" + LOOPBACK + ":" + currentHostPort(name) + "/actuator/prometheus");
+        try {
+            String body = http.send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(5)).build(),
+                    HttpResponse.BodyHandlers.ofString()).body();
+            return body.lines()
+                    .filter(line -> line.startsWith(metric + " ") || line.startsWith(metric + "{"))
+                    .mapToDouble(line -> Double.parseDouble(line.substring(line.lastIndexOf(' ') + 1)))
+                    .sum();
+        } catch (Exception e) {
+            throw new IllegalStateException("could not read " + metric + " from " + name, e);
+        }
     }
 
     /** A graceful stop that keeps the container, so it can be started again. */
@@ -294,6 +361,17 @@ final class DeliveryTopology implements AutoCloseable {
         }
     }
 
+    /** Sum over the topic's partitions of the group's committed offsets. */
+    long committedOffsets() {
+        try (Admin admin = admin()) {
+            return admin.listConsumerGroupOffsets(GROUP).partitionsToOffsetAndMetadata().get().values().stream()
+                    .mapToLong(OffsetAndMetadata::offset)
+                    .sum();
+        } catch (Exception e) {
+            throw new IllegalStateException("could not read the committed offsets", e);
+        }
+    }
+
     /** Points the group at the start of every partition. Only works while no member is in the group. */
     void resetGroupToEarliest() {
         try (Admin admin = admin()) {
@@ -354,6 +432,7 @@ final class DeliveryTopology implements AutoCloseable {
         kafka.stop();
         postgres.stop();
         network.close();
+        kafkaNetwork.close();
     }
 
     private static Map<String, String> passwordEnv() {
