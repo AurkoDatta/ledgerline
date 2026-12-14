@@ -226,11 +226,11 @@ A run ends PASS (every invariant holds), FAIL (an invariant is violated) or INCO
 
 | Reason | When |
 |---|---|
-| `setup` | the topology or the account setup failed |
-| `nemesis` | a fault failed to apply or to heal |
-| `drain-timeout` | the backlog stopped shrinking for 60 s, or 10 minutes passed |
-| `history-truncated` | the client's history lost its tail |
-| `harness-error` | the harness itself failed after setup |
+| setup failed | the topology or the account setup failed |
+| fault not applied | a fault failed to apply or to heal |
+| drain timeout | the backlog stopped shrinking for 60 s, or 10 minutes passed |
+| history truncated | the client's history lost its tail |
+| harness error | the harness itself failed after setup |
 
 A violation makes the run a FAIL even when it is also inconclusive. Inconclusive runs are counted on their own, never as passes.
 
@@ -379,8 +379,8 @@ The headline runs are `scripts/harness.sh --runs 50 --seed 1000 --duration 120s`
 
 ### Runs that did not pass or did not detect their mutation
 
-- Seeds 1030 and 1037 (headline, `nemesis`). Both times the API had been killed and was still restarting when the schedule put a second process fault on it: a kill in 1030, a pause in 1037. Docker refused it because the container was not running, and a fault that fails to apply makes a run inconclusive. The restart was slow because a fault on the API's own database link was active at the same time (a timeout in 1030, connection resets in 1037), so the API most likely failed to start while that fault lasted (its container logs were not kept); the harness keeps starting a container that exits, and the refused fault arrived between two starts. The checker found no violation in either run. The schedule keeps faults on one process apart by their planned length, and a restart can take longer than planned.
-- Seeds 6108 and 6112 (`skip-idempotency`, `drain-timeout`). Commit `ab1b525` drained for a fixed 120 s, and in these two runs the backlog was not yet empty when that time ran out, so neither reached a verdict. The drain was then changed to keep waiting while the backlog shrinks (commit `e6f34d0`), and the other two mutation sets ran on that rule.
+- Seeds 1030 and 1037 (headline, fault not applied). Both times the API had been killed and was still restarting when the schedule put a second process fault on it: a kill in 1030, a pause in 1037. Docker refused it because the container was not running, and a fault that fails to apply makes a run inconclusive. The restart was slow because a fault on the API's own database link was active at the same time (a timeout in 1030, connection resets in 1037), so the API most likely failed to start while that fault lasted (its container logs were not kept); the harness keeps starting a container that exits, and the refused fault arrived between two starts. The checker found no violation in either run. The schedule keeps faults on one process apart by their planned length, and a restart can take longer than planned.
+- Seeds 6108 and 6112 (`skip-idempotency`, drain timeout). Commit `ab1b525` drained for a fixed 120 s, and in these two runs the backlog was not yet empty when that time ran out, so neither reached a verdict. The drain was then changed to keep waiting while the backlog shrinks (commit `e6f34d0`), and the other two mutation sets ran on that rule.
 - Seed 6306 (`commit-offset-first`, not detected). This mutation only shows when the consumer dies between committing its offset and applying the batch, and this run's schedule never kills the consumer.
 
 ## What we claim and what we don't

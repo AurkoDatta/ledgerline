@@ -75,6 +75,7 @@ class HarnessMainTest {
 
         assertThat(run("--runs", "3", "--seed", "5")).isEqualTo(HarnessMain.OK);
 
+        assertThat(out()).contains("harness: run r-6 INCONCLUSIVE (nemesis: fault not applied) ");
         String table = out().substring(out().indexOf("\n\n") + 2);
         assertThat(table).isEqualTo("""
                 seed                  outcome          transfers  violations  inconclusive reason

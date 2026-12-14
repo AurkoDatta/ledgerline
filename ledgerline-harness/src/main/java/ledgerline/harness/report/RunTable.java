@@ -45,6 +45,11 @@ public final class RunTable {
         return out.toString();
     }
 
+    /** A reason code with the results page's words next to it; the code is what run files hold. */
+    public static String codeAndLabel(String reason) {
+        return reason + ": " + ReadmeBlock.label(reason);
+    }
+
     private static void headline(StringBuilder out, Totals totals) {
         line(out, "Runs (PASS / FAIL / INCONCLUSIVE)", ReadmeBlock.count(totals.passRuns()) + " / "
                 + ReadmeBlock.count(totals.failRuns()) + " / " + ReadmeBlock.count(totals.inconclusiveRuns())
