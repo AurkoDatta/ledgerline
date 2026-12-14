@@ -440,7 +440,7 @@ The usual order of work:
 5. The Project Manager merged it and scanned for private data before each push. At the end of each stage, the Project Manager also ran the project from a fresh clone.
 6. Routine pushes ran on one standing approval from Aurko to push each change once QA had passed it. Aurko approved the public or irreversible steps beyond that, such as the pull request and the revert.
 
-Exceptions: the Project Manager waived a QA finding once, a comment-only cleanup was merged without QA review, and three small follow-ups after a QA pass were not reviewed again.
+Exceptions: the Project Manager waived a QA fail once, a comment-only cleanup was merged without QA review, and three small follow-ups after a QA pass were not reviewed again.
 
 Three things the checks caught:
 
