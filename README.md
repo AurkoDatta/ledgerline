@@ -419,11 +419,11 @@ Measured with `docker stats` on Docker Desktop for Mac (VM limit 7.75 GiB), with
 
 ## How this was built
 
-Ledgerline was built with Claude Code agents, each running as a bot in Orca, and they coordinated through shared task cards and messages. Aurko set the scope and made the key decisions, and the agents did the work. Changes normally went to a separate QA agent before merge. The Project Manager could waive a QA finding and did so once, and a comment-only cleanup and a few small follow-ups were merged without a QA review.
+Ledgerline was built with Claude Code agents, each running as a bot in Orca, and they coordinated through shared task cards and messages. Aurko set the scope and made the key decisions, and the agents did the work. Changes normally went to a separate QA agent before merge. The Project Manager could waive a QA finding and did so once. A comment-only cleanup was merged without a QA review, and three small follow-ups made after a QA pass were not reviewed again.
 
 | Agent | Main model | Job |
 |---|---|---|
-| Project Manager | Claude Opus 5.5 | Aurko's main point of contact. Planned the work, merged changes after QA review and checked each stage end to end |
+| Project Manager | Claude Opus 5.5 | Aurko's main point of contact. Planned the work, merged the changes and checked each stage end to end |
 | Researcher | Claude Sonnet 5.5 | Read official documentation and prior art before design |
 | Architect | Claude Opus 5.5 | Wrote the design and the interface contracts before code |
 | Designer | Claude Opus 5.5 | Set the look of the results page and the dashboard |
@@ -435,7 +435,7 @@ The usual order of work:
 
 1. Aurko signed off a written plan before anything was built.
 2. The work was split into task cards, each saying what had to be true for it to be done.
-3. An engineer built a card and wrote its tests.
+3. An engineer built the change and wrote its tests.
 4. QA passed the branch, or failed it with findings and sent it back unless the Project Manager waived them.
 5. The Project Manager merged it and scanned for private data before each push. At the end of each stage, the Project Manager also ran the project from a fresh clone.
 6. Routine pushes ran on one standing approval from Aurko to push each change once QA had passed it. Aurko approved the public or irreversible steps beyond that, such as the pull request and the revert.
