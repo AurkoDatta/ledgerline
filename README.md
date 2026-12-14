@@ -188,7 +188,7 @@ A transfer and its event commit together or not at all, so the ledger never post
 - The relay polls `ledger.outbox` for rows with `published_at IS NULL`, locked with `FOR UPDATE SKIP LOCKED`, sends them to the topic `ledger.transfer-posted.v1` with an idempotent producer (`acks=all`), and marks them published only after Kafka has acknowledged every send. It selects by the unpublished flag, never by a high-water mark on the row id: a transaction that took a lower id can commit after one with a higher id, and a high-water mark would skip its event forever. If the relay dies after sending and before marking, it sends the batch again on restart. Delivery to Kafka is therefore at-least-once.
 - The consumer reads the topic and, in one Postgres transaction per batch, inserts an inbox row keyed by `(consumer, event_id)` and applies the effect (activity rows and running totals) only if that insert succeeded. It commits its Kafka offsets after the database transaction. A redelivered event finds its inbox row and changes nothing. A record that cannot be parsed goes to a dead-letter table instead of blocking its partition.
 
-That combination is what this project calls effectively-once: each event's effect is applied exactly once downstream, even though the event itself may be delivered more than once. It relies on the inbox row and the effect sharing one local transaction. It is not exactly-once delivery, it does not use Kafka transactions, and it would not hold for an effect in a system that cannot join that transaction (an email, a call to another API).
+That combination is what I call effectively-once: each event's effect is applied exactly once downstream, even though the event itself may be delivered more than once. It relies on the inbox row and the effect sharing one local transaction. It is not exactly-once delivery, it does not use Kafka transactions, and it would not hold for an effect in a system that cannot join that transaction (an email, a call to another API).
 
 The `downstream` schema stands in for the other service's own database. The consumer's database role has no access to the `ledger` schema, but both schemas live in one Postgres here; a real deployment would give the consumer its own database, which the inbox pattern supports without change. At production scale, change data capture with [Debezium](https://debezium.io/) or an outbox library such as [Namastack Outbox](https://github.com/namastack/namastack-outbox) would replace the hand-written relay.
 
@@ -383,11 +383,13 @@ The headline runs are `scripts/harness.sh --runs 50 --seed 1000 --duration 120s`
 - Seeds 6108 and 6112 (`skip-idempotency`, drain timeout). Commit `ab1b525` drained for a fixed 120 s, and in these two runs the backlog was not yet empty when that time ran out, so neither reached a verdict. The drain was then changed to keep waiting while the backlog shrinks (commit `e6f34d0`), and the other two mutation sets ran on that rule.
 - Seed 6306 (`commit-offset-first`, not detected). This mutation only shows when the consumer dies between committing its offset and applying the batch, and this run's schedule never kills the consumer.
 
-## What we claim and what we don't
+<a name="what-we-claim-and-what-we-dont"></a>
+
+## What I claim and what I don't
 
 From the committed harness runs: 50 seeded runs of 120 s each under the fault menu above, every one replayable from its seed. The checker found no violation in any of them. 48 passed, with 6,996,733 transfers across those 48 runs, and 2 ended inconclusive, explained under [Results](#results). With a test-only defect switched on, the checker reported it in every `skip-inbox` run (20 of 20), in every `skip-idempotency` run that reached a verdict (18 of 18, 2 inconclusive) and in 9 of 10 `commit-offset-first` runs.
 
-We claim what the tests in this repository show on every `./mvnw verify`:
+I claim what the tests in this repository show on every `./mvnw verify`:
 
 - One idempotency key produces at most one transfer. 100 concurrent requests with one key and body create one transfer and all get the same 201 body (`IdempotencyAcceptanceIT`). The same key with another body gets a 409.
 - 10,000 transfers across 100 accounts from concurrent virtual threads leave every Stage 1 invariant intact, as judged by the checker (`TenThousandTransfersIT`).
@@ -398,7 +400,7 @@ We claim what the tests in this repository show on every `./mvnw verify`:
 - Replaying the whole topic into the consumer changes nothing (`ReplayControlIT`). With the inbox check switched off by a test-only flag, the same replay produces duplicate effects and the checker reports them (`SkipInboxReplayIT`).
 - Given a settlement file with one planted break of each kind, reconciliation reports exactly the planted breaks and nothing else, and a clean file gives zero breaks and zero drift (`ReconciliationAcceptanceIT`).
 
-We do not claim:
+I do not claim:
 
 - That a run which passes proves the absence of a bug. A run tests one seeded schedule from the fault menu above, on one machine; faults outside that menu, such as disk failures or clock skew, are not tried.
 - Exactly-once delivery. Events can reach Kafka and the consumer more than once; the claim is effectively-once effects, as described above.
@@ -412,18 +414,20 @@ We do not claim:
 
 Measured with `docker stats` on Docker Desktop for Mac (VM limit 7.75 GiB), with the dashboard profile on, after a 10,000-transfer burst and while a test client posted about 280 transfers a second for 340 seconds: the seven services used about 2.3 GiB at rest and 3.0 GiB at the highest sample under load. Grafana and Prometheus account for about 1 GiB of that, so the five core services (Postgres, Kafka, API, relay and consumer) used about 1.5 GiB at rest and about 2.2 GiB at their peaks under load. Kafka runs with a fixed 512 MiB heap. The load figure describes the measurement, not a throughput claim.
 
-## Prior work we measured the design against
+<a name="prior-work-we-measured-the-design-against"></a>
+
+## Prior work I measured the design against
 
 - [TigerBeetle](https://docs.tigerbeetle.com/): debits and credits as immutable transfers, cached balances on the account, and the rule that retrying a [transfer id](https://docs.tigerbeetle.com/reference/transfer/) with different fields is an error rather than a silent success. Ledgerline applies the same rule to its idempotency keys.
 - [Jepsen](https://jepsen.io/): the ok, fail and info classification of client operations, and the insistence that a client not turn a definite failure into an indefinite one. The [PostgreSQL 12.3 analysis](https://jepsen.io/analyses/postgresql-12.3) found anomalies under SERIALIZABLE, which is why Ledgerline relies on explicit locks and constraints at READ COMMITTED instead of on the isolation level.
 
 ## How this was built
 
-Ledgerline was built with Claude Code agents, each running as a bot in Orca, and they coordinated through shared task cards and messages. Aurko set the scope and made the key decisions, and the agents did the work.
+I ran this project with Claude Code agents, each running as a bot in Orca, and they coordinated through shared task cards and messages. I set the scope and made the key decisions, and the agents did the work.
 
 | Agent | Main model | Job |
 |---|---|---|
-| Project Manager | Claude Opus 5.5 | Aurko's main point of contact. Planned the work, merged the changes and checked each stage end to end |
+| Project Manager | Claude Opus 5.5 | My main point of contact. Planned the work, merged the changes and checked each stage end to end |
 | Researcher | Claude Sonnet 5.5 | Read official documentation and prior art before design |
 | Architect | Claude Opus 5.5 | Wrote the design and the interface contracts before code |
 | Designer | Claude Opus 5.5 | Set the look of the results page and the dashboard |
@@ -433,12 +437,12 @@ Ledgerline was built with Claude Code agents, each running as a bot in Orca, and
 
 The usual order of work:
 
-1. Aurko signed off a written plan before anything was built.
+1. I signed off a written plan before anything was built.
 2. The work was split into task cards, each saying what had to be true for it to be done.
 3. An engineer built the change and wrote its tests.
 4. QA passed the branch, or failed it with findings and sent it back unless the Project Manager waived them.
 5. The Project Manager merged it and scanned for private data before each push. At the end of each stage, the Project Manager also ran the project from a fresh clone.
-6. Routine pushes ran on one standing approval from Aurko to push each change once QA had passed it. Aurko approved the public or irreversible steps beyond that, such as the pull request and the revert.
+6. Routine pushes ran on one standing approval from me to push each change once QA had passed it. I approved the public or irreversible steps beyond that, such as the pull request and the revert.
 
 Exceptions: the Project Manager waived a QA fail once, a comment-only cleanup was merged without QA review, and three small follow-ups after a QA pass were not reviewed again.
 
