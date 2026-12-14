@@ -224,13 +224,13 @@ The faults are kills (SIGKILL, then a restart after 2 to 10 s) and pauses (2 to 
 
 A run ends PASS (every invariant holds), FAIL (an invariant is violated) or INCONCLUSIVE with a reason:
 
-| Reason | When |
-|---|---|
-| setup failed | the topology or the account setup failed |
-| fault not applied | a fault failed to apply or to heal |
-| drain timeout | the backlog stopped shrinking for 60 s, or 10 minutes passed |
-| history truncated | the client's history lost its tail |
-| harness error | the harness itself failed after setup |
+| Reason | Code | When |
+|---|---|---|
+| setup failed | `setup` | the topology or the account setup failed |
+| fault not applied | `nemesis` | a fault failed to apply or to heal |
+| drain timeout | `drain-timeout` | the backlog stopped shrinking for 60 s, or 10 minutes passed |
+| history truncated | `history-truncated` | the client's history lost its tail |
+| harness error | `harness-error` | the harness itself failed after setup |
 
 A violation makes the run a FAIL even when it is also inconclusive. Inconclusive runs are counted on their own, never as passes.
 

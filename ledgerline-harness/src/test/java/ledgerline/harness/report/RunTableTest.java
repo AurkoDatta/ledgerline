@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
+import ledgerline.harness.run.RunOutcome;
 import org.junit.jupiter.api.Test;
 
 class RunTableTest {
@@ -14,6 +15,16 @@ class RunTableTest {
     private static final Path RUNS = Path.of("src", "test", "resources", "report", "real", "results", "runs");
     private static final List<String> SHARED = List.of("Runs (PASS / FAIL / INCONCLUSIVE)", "Transfers across PASS runs",
             "Invariant violations", "Mutation runs", "Mutation runs, commit-offset-first");
+
+    @Test
+    void theReadmeReasonTableShowsTheCodeRunFilesHoldNextToEachLabel() throws IOException {
+        String readme = Files.readString(Path.of("..", "README.md"));
+
+        for (String code : List.of(RunOutcome.SETUP, RunOutcome.NEMESIS, RunOutcome.DRAIN_TIMEOUT,
+                RunOutcome.HISTORY_TRUNCATED, RunOutcome.HARNESS_ERROR)) {
+            assertThat(readme).contains("\n| " + ReadmeBlock.label(code) + " | `" + code + "` |");
+        }
+    }
 
     @Test
     void theTotalsUseTheSameWordsAndFiguresAsTheReadmeBlock() throws IOException {
