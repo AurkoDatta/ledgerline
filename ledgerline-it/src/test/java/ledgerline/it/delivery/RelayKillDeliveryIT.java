@@ -14,8 +14,7 @@ class RelayKillDeliveryIT extends DeliveryTestBase {
     @Test
     void relayKilledEarlyMiddleAndLateLosesNothingAndDuplicatesNothingDownstream() throws Exception {
         Workload workload = workload(20261202L, "relaykill", TRANSFERS);
-        KilledRun run = postAndKillAtThreePoints("relay", workload, 4, topology::published, topology::unpublished,
-                topology::killAndRestart);
+        KilledRun run = postAndKillAtThreePoints("relay", workload, 4, topology::published, topology::unpublished);
         topology.drain();
 
         assertThat(run.progress()).hasSize(3).doesNotHaveDuplicates().isSorted();

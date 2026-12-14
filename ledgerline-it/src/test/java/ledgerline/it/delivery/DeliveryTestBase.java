@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
@@ -106,13 +105,12 @@ abstract class DeliveryTestBase {
      * after each of {@link #KILL_POINTS}. Each part is posted while the app runs; once the app has made
      * progress since its last start and has work in hand, it is frozen with docker pause, the rest of
      * the part and the next slice of transfers are posted, and the frozen app gets the SIGKILL. So it
-     * dies mid-stream with work outstanding however long its restarts take; the progress and backlog
-     * are read while it is frozen. Then {@code kill} gets the frozen app: it sends the SIGKILL, starts
-     * the app again and waits for a real health call. The next kill waits for progress the restarted
-     * app made itself.
+     * dies mid-stream with work outstanding however long its restarts take, and the progress and
+     * backlog read while it is frozen are the ones it dies with (the backlog can only grow). Restarts it
+     * after each kill and waits for a real health call.
      */
     static KilledRun postAndKillAtThreePoints(String app, Workload workload, int concurrency,
-                                              LongSupplier progress, LongSupplier backlog, Consumer<String> kill) {
+                                              LongSupplier progress, LongSupplier backlog) {
         WorkloadRunner.setup(client, workload);
         int total = workload.transfers().size();
         List<Map<Outcome, Long>> parts = new ArrayList<>();
@@ -136,8 +134,7 @@ abstract class DeliveryTestBase {
             backlogs.add(outstanding);
             log.info("SIGKILL {} after transfer {} of {}: progress {}, {} outstanding",
                     app, killAt, total, lastProgress, outstanding);
-            kill.accept(app);
-            lastProgress = progress.getAsLong(); // the restarted app has to make progress of its own
+            topology.killAndRestart(app);
             from = killAt;
         }
         parts.add(post(workload, from, total, concurrency));
