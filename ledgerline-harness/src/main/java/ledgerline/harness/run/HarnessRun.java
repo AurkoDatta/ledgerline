@@ -22,6 +22,8 @@ import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
+import java.util.function.Consumer;
 
 import ledgerline.checker.CheckContext;
 import ledgerline.checker.CheckReport;
@@ -66,11 +68,18 @@ final class HarnessRun {
     record Result(String runId, Path dir, RunOutcome outcome) {
     }
 
+    /** Waits for the backlog to empty, as {@link HarnessTopology#drainUntilQuiet} does. */
+    @FunctionalInterface
+    interface Drain {
+        boolean untilQuiet(HarnessTopology topology, LongSupplier clientInFlight, Consumer<String> progress);
+    }
+
     private final Future<String> appImage;
     private final Path repoRoot;
     private final Path runsDir;
     private final PrintStream err;
     private final Function<CheckContext, CheckReport> checker;
+    private final Drain drain;
 
     HarnessRun(Future<String> appImage, Path repoRoot, Path runsDir, PrintStream err) {
         this(appImage, repoRoot, runsDir, err, ctx -> Checker.run(ctx, Invariants.ALL));
@@ -79,11 +88,18 @@ final class HarnessRun {
     /** {@code checker} runs the invariants on the drained run; tests replace it to make the check phase fail. */
     HarnessRun(Future<String> appImage, Path repoRoot, Path runsDir, PrintStream err,
                Function<CheckContext, CheckReport> checker) {
+        this(appImage, repoRoot, runsDir, err, checker, HarnessTopology::drainUntilQuiet);
+    }
+
+    /** {@code drain} too is replaced by a test, to make the backlog unreadable. */
+    HarnessRun(Future<String> appImage, Path repoRoot, Path runsDir, PrintStream err,
+               Function<CheckContext, CheckReport> checker, Drain drain) {
         this.appImage = appImage;
         this.repoRoot = repoRoot;
         this.runsDir = runsDir;
         this.err = err;
         this.checker = checker;
+        this.drain = drain;
     }
 
     Result execute(RunPlan plan, List<String> args) {
@@ -272,7 +288,7 @@ final class HarnessRun {
             Nemesis healer = new Nemesis(topology, bursts(replayer), faults, plan.scheduleSeed());
             phases.healErrors = healer.healAll(HEAL_SETTLE);
             try {
-                phases.drained = topology.drainUntilQuiet(client::inFlight,
+                phases.drained = drain.untilQuiet(topology, client::inFlight,
                         line -> err.println("harness: run " + dir.getFileName() + " drain " + line));
                 phases.drainAttempted = true;
             } catch (IllegalStateException e) {

@@ -88,9 +88,9 @@ public final class HarnessTopology implements AutoCloseable {
     private GenericContainer<?> kafka;
 
     private HarnessTopology() {
-        toxiproxy = onLoopback(new ToxiproxyContainer(TOXIPROXY_IMAGE))
+        toxiproxy = new ToxiproxyContainer(TOXIPROXY_IMAGE)
                 .withNetwork(network).withNetworkAliases("toxiproxy");
-        postgres = onLoopback(new PostgreSQLContainer(POSTGRES_IMAGE))
+        postgres = new PostgreSQLContainer(POSTGRES_IMAGE)
                 .withNetwork(network)
                 .withNetworkAliases("postgres")
                 .withDatabaseName("ledgerline")
@@ -124,19 +124,6 @@ public final class HarnessTopology implements AutoCloseable {
         }
     }
 
-    /** Publishes the container's exposed ports on the loopback address only. A port already held fails the start. */
-    private static <C extends GenericContainer<?>> C onLoopback(C container) {
-        container.withCreateContainerCmdModifier(create -> {
-            Ports bindings = new Ports();
-            ExposedPort[] exposed = create.getExposedPorts();
-            for (ExposedPort port : exposed == null ? new ExposedPort[0] : exposed) {
-                bindings.bind(port, Ports.Binding.bindIp(LOOPBACK));
-            }
-            create.getHostConfig().withPortBindings(bindings).withPublishAllPorts(false);
-        });
-        return container;
-    }
-
     private void createProxies() {
         ToxiproxyClient client = new ToxiproxyClient(LOOPBACK, toxiproxy.getControlPort());
         for (Link link : Link.values()) {
@@ -149,7 +136,7 @@ public final class HarnessTopology implements AutoCloseable {
     }
 
     private void startKafka() {
-        kafka = onLoopback(new GenericContainer<>(KAFKA_IMAGE))
+        kafka = new GenericContainer<>(KAFKA_IMAGE)
                 .withNetwork(network)
                 .withNetworkAliases("kafka")
                 .withEnv(KafkaListeners.brokerEnv(mappedPort(Link.HOST_KAFKA)))
@@ -171,7 +158,7 @@ public final class HarnessTopology implements AutoCloseable {
         // Three JVMs share the Docker VM with Kafka and Postgres; cap each heap.
         env.put("JAVA_TOOL_OPTIONS", "-Xmx384m");
         env.putAll(extraEnv);
-        GenericContainer<?> app = onLoopback(new GenericContainer<>(image))
+        GenericContainer<?> app = new GenericContainer<>(image)
                 .withNetwork(network)
                 .withNetworkAliases(role.alias())
                 .withEnv(env)
@@ -483,7 +470,7 @@ public final class HarnessTopology implements AutoCloseable {
                 case UNREADABLE -> {
                     RuntimeException cause = lastError.get();
                     throw new IllegalStateException("could not read the backlog for " + DRAIN_STALL.toSeconds()
-                            + " s, last error: " + (cause == null ? "none" : cause.getMessage()), cause);
+                            + " s, last error: " + oneLine(cause), cause);
                 }
                 case DRAINING -> {
                     if (nanoClock.getAsLong() >= nextReport) {
@@ -494,6 +481,18 @@ public final class HarnessTopology implements AutoCloseable {
                 }
             }
         }
+    }
+
+    /** The message, followed by the root cause's class and message: the wrapper alone hides why a read failed. */
+    private static String oneLine(Throwable error) {
+        if (error == null) {
+            return "none";
+        }
+        Throwable root = error;
+        while (root.getCause() != null) {
+            root = root.getCause();
+        }
+        return (root == error ? "" : error.getMessage() + ": ") + root.getClass().getSimpleName() + ": " + root.getMessage();
     }
 
     private static Long readOrNull(LongSupplier read, AtomicReference<RuntimeException> lastError) {

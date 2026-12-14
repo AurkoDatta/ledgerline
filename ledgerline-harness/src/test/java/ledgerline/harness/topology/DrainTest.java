@@ -42,7 +42,7 @@ class DrainTest {
                 () -> clock.addAndGet(1_000_000_000L), line -> { }))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("could not read the backlog")
-                .hasMessageContaining("could not read consumer lag")
+                .hasMessageEndingWith("could not read consumer lag: TimeoutException: no node")
                 .hasRootCauseMessage("no node");
     }
 }
