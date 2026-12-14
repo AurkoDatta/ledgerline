@@ -11,6 +11,7 @@ import java.util.Map;
 import eu.rekawek.toxiproxy.Proxy;
 import eu.rekawek.toxiproxy.model.Toxic;
 import eu.rekawek.toxiproxy.model.ToxicDirection;
+import ledgerline.harness.ErrorText;
 import ledgerline.harness.nemesis.FaultLog.Phase;
 import ledgerline.harness.schedule.FaultEntry;
 import ledgerline.harness.schedule.FaultKind;
@@ -77,7 +78,7 @@ public final class Nemesis {
             }
             return fault;
         } catch (IOException | RuntimeException e) {
-            log.write(Phase.START, entry.kind(), entry.target(), entry.params(), describe(e));
+            log.write(Phase.START, entry.kind(), entry.target(), entry.params(), ErrorText.withClass(e));
             return new ActiveFault(entry, List.of(), false);
         }
     }
@@ -107,7 +108,7 @@ public final class Nemesis {
             }
             log.write(Phase.END, entry.kind(), entry.target(), entry.params(), null);
         } catch (IOException | RuntimeException e) {
-            log.write(Phase.END, entry.kind(), entry.target(), entry.params(), describe(e));
+            log.write(Phase.END, entry.kind(), entry.target(), entry.params(), ErrorText.withClass(e));
         }
     }
 
@@ -178,7 +179,7 @@ public final class Nemesis {
         try {
             step.run();
         } catch (IOException | RuntimeException e) {
-            errors.add(what + ": " + describe(e));
+            errors.add(what + ": " + ErrorText.withClass(e));
         }
     }
 
@@ -245,7 +246,7 @@ public final class Nemesis {
             return applied(entry, List.of());
         } catch (RuntimeException | Error e) {
             // A client reading a wrong endpoint runs out of memory: that must end this fault, not its thread.
-            log.write(Phase.END, entry.kind(), entry.target(), entry.params(), describe(e));
+            log.write(Phase.END, entry.kind(), entry.target(), entry.params(), ErrorText.withClass(e));
             return new ActiveFault(entry, List.of(), false);
         }
     }
@@ -304,10 +305,6 @@ public final class Nemesis {
 
     private static boolean isBurst(FaultKind kind) {
         return kind == FaultKind.DUPLICATE_BURST || kind == FaultKind.REORDER_BURST;
-    }
-
-    private static String describe(Throwable e) {
-        return e.getClass().getSimpleName() + ": " + e.getMessage();
     }
 
     private static void sleep(Duration duration) {
