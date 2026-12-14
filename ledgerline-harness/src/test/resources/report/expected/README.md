@@ -19,7 +19,7 @@ Text above the block stays.
 
 - [20261205T101500Z-1](results/runs/20261205T101500Z-1/summary.json): PASS
 - [20261205T102000Z-2](results/runs/20261205T102000Z-2/summary.json): FAIL
-- [20261205T102500Z-3](results/runs/20261205T102500Z-3/summary.json): INCONCLUSIVE (drain-timeout)
+- [20261205T102500Z-3](results/runs/20261205T102500Z-3/summary.json): INCONCLUSIVE (drain timeout)
 - [20261205T103000Z-4](results/runs/20261205T103000Z-4/summary.json): FAIL, mutation skip-idempotency, detected
 - [20261205T103500Z-5](results/runs/20261205T103500Z-5/summary.json): PASS, mutation skip-inbox, not detected
 

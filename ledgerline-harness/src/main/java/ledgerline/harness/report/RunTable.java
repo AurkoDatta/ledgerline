@@ -27,7 +27,7 @@ public final class RunTable {
             String reason = run.text("inconclusiveReason");
             out.append(String.format(Locale.US, ROW, run.number("seed"), run.text("outcome"),
                     ReadmeBlock.count(run.number("transfers")), ReadmeBlock.count(run.number("violations")),
-                    reason == null ? "-" : reason));
+                    reason == null ? "-" : ReadmeBlock.label(reason)));
         }
         out.append('\n');
         // Mutation runs break the system on purpose and count only in the mutation rows, as in the README.
@@ -43,6 +43,11 @@ public final class RunTable {
             line(out, "Mutation runs, " + Totals.OPTIONAL_MUTATION, ReadmeBlock.detectionText(optional));
         }
         return out.toString();
+    }
+
+    /** A reason code with the results page's words next to it; the code is what run files hold. */
+    public static String codeAndLabel(String reason) {
+        return reason + ": " + ReadmeBlock.label(reason);
     }
 
     private static void headline(StringBuilder out, Totals totals) {

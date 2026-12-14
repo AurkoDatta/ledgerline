@@ -11,11 +11,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 import eu.rekawek.toxiproxy.model.ToxicDirection;
@@ -29,6 +27,9 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.testcontainers.DockerClientFactory;
+
+import com.github.dockerjava.api.model.Container;
+import com.github.dockerjava.api.model.ContainerPort;
 import org.testcontainers.containers.GenericContainer;
 
 /**
@@ -78,15 +79,23 @@ class TopologyChecksIT {
     void everyPublishedPortIsOnLoopbackOnlyAlsoAfterARestart() {
         topology.kill(Target.API);
         topology.startAgain(Target.API);
-        var docker = DockerClientFactory.instance().client();
-        List<String> addresses = new ArrayList<>();
-        topology.containerIds().forEach((name, id) -> docker.inspectContainerCmd(id).exec()
-                .getNetworkSettings().getPorts().getBindings().values().stream()
-                .filter(Objects::nonNull)
-                .flatMap(Arrays::stream)
-                .forEach(binding -> addresses.add(name + " " + binding.getHostIp())));
+        List<String> published = new ArrayList<>();
+        for (Container container : DockerClientFactory.instance().client().listContainersCmd().exec()) {
+            String name = container.getNames()[0];
+            // Ryuk, which Testcontainers starts itself, carries the session id in its name instead of a label.
+            if (!DockerClientFactory.SESSION_ID.equals(container.getLabels().get("org.testcontainers.sessionId"))
+                    && !name.endsWith(DockerClientFactory.SESSION_ID)) {
+                continue;
+            }
+            for (ContainerPort port : container.getPorts()) {
+                if (port.getPublicPort() != null) {
+                    published.add(name + " " + port.getIp());
+                }
+            }
+        }
 
-        assertThat(addresses).isNotEmpty().allMatch(address -> address.endsWith(" 127.0.0.1"));
+        assertThat(published).anyMatch(port -> port.startsWith("/testcontainers-ryuk-"))
+                .allMatch(port -> port.endsWith(" 127.0.0.1"));
     }
 
     /** Item 7: drain reports done only when the system is really drained, and the checker then passes. */

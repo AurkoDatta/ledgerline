@@ -89,7 +89,7 @@ public final class HarnessMain {
                 HarnessRun.Result result = runs.execute(plan, args);
                 RunOutcome o = result.outcome();
                 out.println("harness: run " + result.runId() + " " + o.outcome()
-                        + (o.inconclusiveReason() == null ? "" : " (" + o.inconclusiveReason() + ")")
+                        + (o.inconclusiveReason() == null ? "" : " (" + RunTable.codeAndLabel(o.inconclusiveReason()) + ")")
                         + " " + result.dir());
                 finished.add(result.dir());
             } catch (RuntimeException | Error e) {

@@ -76,6 +76,30 @@ class HarnessFailureIT {
         assertThat(err.toString(StandardCharsets.UTF_8)).contains("checker broke on purpose");
     }
 
+    @Test
+    void anUnreadableBacklogIsHarnessErrorAndTheHistoryIsStillRead() throws Exception {
+        Path repo = RunEnvironment.repoRoot(Path.of(""));
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+
+        HarnessRun.Result result = new HarnessRun(AppImage.IMAGE, repo, work.resolve("runs"),
+                new PrintStream(err, true, StandardCharsets.UTF_8),
+                ctx -> {
+                    throw new AssertionError("an undrained run is not checked");
+                },
+                (topology, clientInFlight, progress) -> {
+                    throw new IllegalStateException("could not read the backlog, on purpose");
+                })
+                .execute(plan(14), List.of("--seed", "14", "--duration", "5s"));
+
+        assertThat(result.outcome()).as(err.toString(StandardCharsets.UTF_8))
+                .isEqualTo(new RunOutcome(Outcome.INCONCLUSIVE, "harness-error"));
+        assertFiles(result.dir(), repo);
+        JsonNode summary = RunJson.JSON.readTree(Files.readString(result.dir().resolve("summary.json")));
+        assertThat(summary.get("ops").get("invoked").asLong()).as("history read after the drain failed").isPositive();
+        assertThat(Files.readString(result.dir().resolve("error.txt")))
+                .contains("could not read the backlog, on purpose");
+    }
+
     private static RunPlan plan(long seed) {
         RunSettings settings = new RunSettings(RunSettings.ACCOUNTS, RunSettings.CONCURRENCY, 5_000,
                 RunSettings.DUPLICATE_FRACTION, RunSettings.API_POOL, 14, 7.75);

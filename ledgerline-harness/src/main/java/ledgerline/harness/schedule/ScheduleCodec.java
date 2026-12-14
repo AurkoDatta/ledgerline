@@ -59,7 +59,7 @@ public final class ScheduleCodec {
         long atMs = millis(node, "atMs");
         long durationMs = millis(node, "durationMs");
         FaultKind kind = kind(node);
-        String target = target(node);
+        String target = target(node, kind);
         JsonNode values = require(node, "params");
         if (!values.isObject()) {
             throw new IllegalArgumentException("schedule params must be an object, got " + values);
@@ -76,10 +76,10 @@ public final class ScheduleCodec {
                         Arrays.stream(FaultKind.values()).map(Enum::name).collect(Collectors.joining(", ")), name));
     }
 
-    private static String target(JsonNode node) {
+    private static String target(JsonNode node, FaultKind kind) {
         String name = text(node, "target");
-        if (!ScheduleGenerator.TARGETS.contains(name)) {
-            throw unknown("target", String.join(", ", ScheduleGenerator.TARGETS), name);
+        if (!ScheduleGenerator.targets(kind).contains(name)) {
+            throw unknown("target for " + kind, String.join(", ", ScheduleGenerator.targets(kind)), name);
         }
         return name;
     }

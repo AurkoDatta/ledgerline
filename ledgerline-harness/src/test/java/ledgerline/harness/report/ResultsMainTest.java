@@ -176,7 +176,7 @@ class ResultsMainTest {
                 .contains("| Mutation runs | [violations detected in 2 of 2 runs that reached a verdict](results/runs); "
                         + "2 inconclusive (drain timeout), seeds 6108, 6112 |")
                 .contains("| Mutation runs, commit-offset-first | [violations detected in 0 of 1 run that reached a verdict](results/runs) |")
-                .contains("20261213T060250Z-6108/summary.json): INCONCLUSIVE (drain-timeout), mutation skip-idempotency, "
+                .contains("20261213T060250Z-6108/summary.json): INCONCLUSIVE (drain timeout), mutation skip-idempotency, "
                         + "no verdict\n");
         JsonNode results = results();
         assertThat(seeds(results.get("headline").get("inconclusive"))).containsExactly(1030L, 1037L);
@@ -211,7 +211,7 @@ class ResultsMainTest {
         generate(FIXED);
         assertThat(read("README.md"))
                 .contains("| Mutation runs | [violations detected in 1 of 1 run that reached a verdict](results/runs); 1 inconclusive (harness error), seed 5 |")
-                .contains("INCONCLUSIVE (harness-error), mutation skip-inbox, no verdict\n");
+                .contains("INCONCLUSIVE (harness error), mutation skip-inbox, no verdict\n");
         assertThat(results().get("mutation").get("byKind").get("skip-inbox").get("runs").asInt()).isZero();
     }
 

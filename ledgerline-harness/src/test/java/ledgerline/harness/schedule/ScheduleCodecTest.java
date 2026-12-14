@@ -43,13 +43,18 @@ class ScheduleCodecTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("schedule kind must be one of KILL, PAUSE, LATENCY, TIMEOUT, RESET_PEER, DOWN, "
                         + "DUPLICATE_BURST, REORDER_BURST, got \"FIRE\"");
-        for (String target : List.of("", "host_kafka", "API")) {
+        for (String target : List.of("", "host_kafka", "API", "api_pg", "ledger.transfer-posted.v1")) {
             assertThatThrownBy(() -> ScheduleCodec.fromJson("[" + entry.replace("\"api\"", "\"" + target + "\"") + "]"))
                     .as(target)
                     .isInstanceOf(IllegalArgumentException.class)
-                    .hasMessageStartingWith("schedule target must be one of postgres, api, relay, consumer, ")
-                    .hasMessageEndingWith("got \"" + target + "\"");
+                    .hasMessage("schedule target for KILL must be one of postgres, api, relay, consumer, got \""
+                            + target + "\"");
         }
+        assertThatThrownBy(() -> ScheduleCodec.fromJson("[" + entry.replace("KILL", "DOWN") + "]"))
+                .hasMessage("schedule target for DOWN must be one of client_api, api_pg, relay_pg, consumer_pg, "
+                        + "relay_kafka, consumer_kafka, got \"api\"");
+        assertThatThrownBy(() -> ScheduleCodec.fromJson("[" + entry.replace("KILL", "REORDER_BURST") + "]"))
+                .hasMessage("schedule target for REORDER_BURST must be one of ledger.transfer-posted.v1, got \"api\"");
     }
 
     @Test
