@@ -36,7 +36,12 @@ public final class ScratchLedger {
     private ScratchLedger() {}
 
     private static PostgreSQLContainer start() {
-        PostgreSQLContainer container = new PostgreSQLContainer(IMAGE)
+        PostgreSQLContainer container = new PostgreSQLContainer(IMAGE) {
+                    @Override
+                    public String getHost() {
+                        return "127.0.0.1";
+                    }
+                }
                 .withDatabaseName("ledgerline")
                 .withCopyFileToContainer(MountableFile.forHostPath(ROLES), "/docker-entrypoint-initdb.d/01-roles.sql")
                 .withEnv("LEDGERLINE_OWNER_PASSWORD", PASSWORDS.get("ledgerline_owner"))
