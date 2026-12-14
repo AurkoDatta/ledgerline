@@ -492,7 +492,8 @@ public final class HarnessTopology implements AutoCloseable {
         while (root.getCause() != null) {
             root = root.getCause();
         }
-        return (root == error ? "" : error.getMessage() + ": ") + root.getClass().getSimpleName() + ": " + root.getMessage();
+        String cause = root.getClass().getSimpleName() + (root.getMessage() == null ? "" : ": " + root.getMessage());
+        return root == error ? cause : error.getMessage() + ": " + cause;
     }
 
     private static Long readOrNull(LongSupplier read, AtomicReference<RuntimeException> lastError) {
