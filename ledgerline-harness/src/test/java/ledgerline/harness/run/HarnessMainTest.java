@@ -79,7 +79,7 @@ class HarnessMainTest {
         assertThat(table).isEqualTo("""
                 seed                  outcome          transfers  violations  inconclusive reason
                 5                     PASS                 1,005           0  -
-                6                     INCONCLUSIVE         1,006           0  nemesis
+                6                     INCONCLUSIVE         1,006           0  fault not applied
                 7                     PASS                 1,007           0  -
 
                 Runs (PASS / FAIL / INCONCLUSIVE): 2 / 0 / 1; inconclusive: fault not applied, seed 6

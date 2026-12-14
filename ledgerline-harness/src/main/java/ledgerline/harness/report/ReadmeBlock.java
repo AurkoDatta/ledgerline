@@ -54,6 +54,11 @@ final class ReadmeBlock {
                 "README.md needs exactly one line " + BEGIN + " followed later by exactly one line " + END);
     }
 
+    /** The results page's words for a reason code, or the code itself if it has none. */
+    static String label(String reason) {
+        return REASONS.getOrDefault(reason, reason);
+    }
+
     static String render(Results results, Totals totals) {
         StringBuilder out = new StringBuilder("| Measure | Result |\n|---|---|\n");
         row(out, "Runs (PASS / FAIL / INCONCLUSIVE)", link(
@@ -119,7 +124,7 @@ final class ReadmeBlock {
     private static String notCounted(List<Totals.Inconclusive> inconclusive) {
         Map<String, List<Long>> seeds = new LinkedHashMap<>();
         inconclusive.forEach(i -> seeds
-                .computeIfAbsent(REASONS.getOrDefault(i.reason(), i.reason()), r -> new ArrayList<>())
+                .computeIfAbsent(label(i.reason()), r -> new ArrayList<>())
                 .add(i.seed()));
         List<String> groups = new ArrayList<>();
         seeds.forEach((reason, list) -> {
@@ -140,7 +145,7 @@ final class ReadmeBlock {
         Map<String, List<Long>> seeds = new LinkedHashMap<>();
         inconclusive.forEach(i -> seeds.computeIfAbsent(i.reason(), r -> new ArrayList<>()).add(i.seed()));
         return ": " + seeds.entrySet().stream()
-                .map(e -> REASONS.getOrDefault(e.getKey(), e.getKey()) + (e.getValue().size() == 1 ? ", seed " : ", seeds ")
+                .map(e -> label(e.getKey()) + (e.getValue().size() == 1 ? ", seed " : ", seeds ")
                         + e.getValue().stream().map(String::valueOf).collect(Collectors.joining(", ")))
                 .collect(Collectors.joining("; "));
     }
@@ -177,7 +182,7 @@ final class ReadmeBlock {
         for (ResultFile run : runs) {
             out.append("- [").append(run.id()).append("](").append(run.path()).append("): ").append(run.text("outcome"));
             if (run.text("inconclusiveReason") != null) {
-                out.append(" (").append(run.text("inconclusiveReason")).append(')');
+                out.append(" (").append(label(run.text("inconclusiveReason"))).append(')');
             }
             if (run.text("mutation") != null) {
                 out.append(", mutation ").append(run.text("mutation")).append(", ").append(verdict(run));

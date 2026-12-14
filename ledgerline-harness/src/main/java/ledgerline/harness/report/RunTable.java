@@ -27,7 +27,7 @@ public final class RunTable {
             String reason = run.text("inconclusiveReason");
             out.append(String.format(Locale.US, ROW, run.number("seed"), run.text("outcome"),
                     ReadmeBlock.count(run.number("transfers")), ReadmeBlock.count(run.number("violations")),
-                    reason == null ? "-" : reason));
+                    reason == null ? "-" : ReadmeBlock.label(reason)));
         }
         out.append('\n');
         // Mutation runs break the system on purpose and count only in the mutation rows, as in the README.
