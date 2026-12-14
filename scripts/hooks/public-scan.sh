@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Blocks a commit or push that would publish private data: absolute home paths, email addresses other
 # than the project's noreply identity, private keys and access tokens, co-author trailers, and any
-# pattern listed in the gitignored .claude/private-patterns.txt (one extended regex per line, matched
+# pattern listed in the gitignored .claude/private-patterns.txt of this checkout and of the main working
+# tree, so linked worktrees use the main clone's file (one extended regex per line, matched
 # case-insensitively for ASCII letters only: a pattern with non-ASCII letters matches only their exact
 # case, because the scan reads bytes). Only added lines and added file names are scanned. Findings
 # name the file, line and rule, never the matched text.
@@ -30,6 +31,19 @@ trap 'fail_closed "error on line $LINENO"' ERR
 cd "${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}" || fail_closed "no project directory"
 git rev-parse --git-dir >/dev/null 2>&1 || fail_closed "not a git repository"
 
+# The patterns file is gitignored, so a linked worktree (git worktree add) usually has none of its own:
+# read the main working tree's file as well, found from the shared git directory. Both apply.
+LOCAL_PATTERNS=''
+PATTERNS_USED=0
+MAIN_PATTERNS=''
+[[ ! -f "$PRIVATE_FILE" ]] || LOCAL_PATTERNS="$PRIVATE_FILE"
+common_dir="$(cd "$(git rev-parse --git-common-dir)" && pwd -P)" || fail_closed "no git common directory"
+if [[ "${common_dir##*/}" == .git ]]; then
+    main_tree="${common_dir%/.git}"
+    if [[ "$main_tree" != "$(pwd -P)" && -f "$main_tree/$PRIVATE_FILE" ]]; then
+        MAIN_PATTERNS="$main_tree/$PRIVATE_FILE"
+    fi
+fi
 findings="$(mktemp)"
 records="$(mktemp)"
 texts="$(mktemp)"
@@ -88,16 +102,20 @@ scan_records() {
     rule "API secret key" 'sk-(ant-|proj-)?[A-Za-z0-9_-]{32,}'
     rule "Google API key" 'AIza[0-9A-Za-z_-]{35}'
     rule "co-author trailer" 'co-authored-by[:]' -i
-    if [[ -s "$PRIVATE_FILE" ]]; then
-        local pattern n=0
-        while IFS= read -r pattern || [[ -n "$pattern" ]]; do
-            n=$((n + 1))
-            pattern="${pattern%$'\r'}"
-            [[ -z "$pattern" || "$pattern" == \#* ]] && continue
-            GREP_WHAT="line $n of $PRIVATE_FILE" grep_texts -niE -e "$pattern"
-            cut -d: -f1 "$hits" | report "a pattern from $PRIVATE_FILE"
-        done <"$PRIVATE_FILE"
-    fi
+    [[ -z "$LOCAL_PATTERNS" ]] || scan_patterns "$LOCAL_PATTERNS" "$PRIVATE_FILE"
+    [[ -z "$MAIN_PATTERNS" ]] || scan_patterns "$MAIN_PATTERNS" "the main working tree's $PRIVATE_FILE"
+}
+
+scan_patterns() {
+    local file="$1" label="$2" pattern n=0
+    while IFS= read -r pattern || [[ -n "$pattern" ]]; do
+        n=$((n + 1))
+        pattern="${pattern%$'\r'}"
+        [[ -z "$pattern" || "$pattern" == \#* ]] && continue
+        PATTERNS_USED=$((PATTERNS_USED + 1))
+        GREP_WHAT="line $n of $label" grep_texts -niE -e "$pattern"
+        cut -d: -f1 "$hits" | report "a pattern from $label"
+    done <"$file"
 }
 
 scan_staged() { git -c core.quotePath=false diff --cached --no-color --no-ext-diff -U0 | record_diff; }
@@ -191,6 +209,11 @@ case "${1:-hook}" in
 esac
 
 scan_records
+# The Claude hook exits 0 on a pass, and Claude Code does not show Claude that stderr: this line is for
+# pre-push and by-hand runs.
+if ((PATTERNS_USED == 0)); then
+    echo "public-scan: warning: no pattern in $PRIVATE_FILE (missing, empty or only comments, in this checkout and the main working tree), so private patterns were not checked" >&2
+fi
 if [[ -s "$findings" ]]; then
     {
         echo "public-scan blocked this: it would publish private data."
