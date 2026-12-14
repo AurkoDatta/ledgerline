@@ -17,7 +17,13 @@ public final class LedgerlineKafka {
     }
 
     private static KafkaContainer start() {
-        KafkaContainer container = new KafkaContainer(IMAGE)
+        KafkaContainer container = new KafkaContainer(IMAGE) {
+                    @Override
+                    public String getHost() {
+                        // Also names the advertised listener, so clients following metadata stay here.
+                        return "127.0.0.1";
+                    }
+                }
                 .withEnv("KAFKA_AUTO_CREATE_TOPICS_ENABLE", "false");
         container.start();
         return container;
