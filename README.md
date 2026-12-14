@@ -466,7 +466,7 @@ The repository also has a Claude Code setup, written from the way the team worke
 | `ledgerline-it` | Acceptance tests that run the app and then the checker, including the delivery tests that kill the relay and the consumer |
 | `ledgerline-harness` | The fault-injection harness: topology, nemesis, schedule, replayer, run loop and the results generator |
 | `results` | The result files of the published harness runs (`runs`) and of the recorded benchmark (`bench`) |
-| `scripts` | `harness.sh`, `bench.sh` and `results.sh` |
+| `scripts` | `harness.sh`, `bench.sh` and `results.sh`, the Claude Code hook scripts (`hooks`) and an opt-in git pre-push hook (`git-hooks`) |
 | `bench/k6` | The k6 benchmark script |
 | `docs` | The results page, a static page that reads `docs/data/results.json` |
 | `observability` | Prometheus configuration and the provisioned Grafana dashboard |
