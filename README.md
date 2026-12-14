@@ -419,7 +419,7 @@ Measured with `docker stats` on Docker Desktop for Mac (VM limit 7.75 GiB), with
 
 ## How this was built
 
-Ledgerline was built with Claude Code agents, each running as a bot in Orca, and they coordinated through shared task cards and messages. Aurko set the scope and made the key decisions, and the agents did the work. Changes normally went to a separate QA agent before merge. The Project Manager could waive a QA finding and did so once. A comment-only cleanup was merged without a QA review, and three small follow-ups made after a QA pass were not reviewed again.
+Ledgerline was built with Claude Code agents, each running as a bot in Orca, and they coordinated through shared task cards and messages. Aurko set the scope and made the key decisions, and the agents did the work.
 
 | Agent | Main model | Job |
 |---|---|---|
@@ -439,6 +439,8 @@ The usual order of work:
 4. QA passed the branch, or failed it with findings and sent it back unless the Project Manager waived them.
 5. The Project Manager merged it and scanned for private data before each push. At the end of each stage, the Project Manager also ran the project from a fresh clone.
 6. Routine pushes ran on one standing approval from Aurko to push each change once QA had passed it. Aurko approved the public or irreversible steps beyond that, such as the pull request and the revert.
+
+Exceptions: the Project Manager waived a QA finding once, a comment-only cleanup was merged without QA review, and three small follow-ups after a QA pass were not reviewed again.
 
 Three things the checks caught:
 
