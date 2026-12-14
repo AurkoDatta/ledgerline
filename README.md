@@ -417,6 +417,39 @@ Measured with `docker stats` on Docker Desktop for Mac (VM limit 7.75 GiB), with
 - [TigerBeetle](https://docs.tigerbeetle.com/): debits and credits as immutable transfers, cached balances on the account, and the rule that retrying a [transfer id](https://docs.tigerbeetle.com/reference/transfer/) with different fields is an error rather than a silent success. Ledgerline applies the same rule to its idempotency keys.
 - [Jepsen](https://jepsen.io/): the ok, fail and info classification of client operations, and the insistence that a client not turn a definite failure into an indefinite one. The [PostgreSQL 12.3 analysis](https://jepsen.io/analyses/postgresql-12.3) found anomalies under SERIALIZABLE, which is why Ledgerline relies on explicit locks and constraints at READ COMMITTED instead of on the isolation level.
 
+## How this was built
+
+Ledgerline was built with Claude Code agents, each running as a bot in Orca, and they coordinated through shared task cards and messages. Aurko set the scope and made the key decisions, and the agents did the work.
+
+| Agent | Main model | Job |
+|---|---|---|
+| Project Manager | Claude Opus 5.5 | Aurko's main point of contact. Planned the work, merged the changes and checked each stage end to end |
+| Researcher | Claude Sonnet 5.5 | Read official documentation and prior art before design |
+| Architect | Claude Opus 5.5 | Wrote the design and the interface contracts before code |
+| Designer | Claude Opus 5.5 | Set the look of the results page and the dashboard |
+| Engineer 1 (senior) | Claude Opus 5.5 | Built on separate branches and worktrees, in parallel with Engineer 2 |
+| Engineer 2 (junior) | Claude Sonnet 5.5 | Built on separate branches and worktrees, in parallel with Engineer 1 |
+| QA Reviewer | Claude Sonnet 5.5 | Independent of both engineers. Ran the branches it was sent, planted defects and gave a pass or a fail |
+
+The usual order of work:
+
+1. Aurko signed off a written plan before anything was built.
+2. The work was split into task cards, each saying what had to be true for it to be done.
+3. An engineer built the change and wrote its tests.
+4. QA passed the branch, or failed it with findings and sent it back unless the Project Manager waived them.
+5. The Project Manager merged it and scanned for private data before each push. At the end of each stage, the Project Manager also ran the project from a fresh clone.
+6. Routine pushes ran on one standing approval from Aurko to push each change once QA had passed it. Aurko approved the public or irreversible steps beyond that, such as the pull request and the revert.
+
+Exceptions: the Project Manager waived a QA fail once, a comment-only cleanup was merged without QA review, and three small follow-ups after a QA pass were not reviewed again.
+
+Three things the checks caught:
+
+- A harness run from a fresh clone ended inconclusive after a Kafka client read an HTTP reply and ran out of memory. Docker on macOS publishes a port on every address even when another process already holds it on 127.0.0.1, so a client can reach that process instead. An engineer reproduced that port behaviour, and the harness now binds every port it publishes to 127.0.0.1.
+- QA turned on a deliberate defect that commits Kafka offsets before the database write, and a new version of the consumer kill test still passed. It went back to the engineer. The fixed test failed 5 of 5 runs with the defect on.
+- That fixed test passed QA on a Mac, then failed in CI on Linux, where a container that rejoins a Docker network gets a new host port. The merge was reverted on main, the test was fixed, and it came back through a pull request with CI passing.
+
+The repository also has a Claude Code setup, written from the way the team worked: [CLAUDE.md](CLAUDE.md), hooks in [.claude/settings.json](.claude/settings.json) and agent definitions in [.claude/agents/](.claude/agents/).
+
 ## Status
 
 | Stage | Contents | State |
@@ -435,7 +468,7 @@ Measured with `docker stats` on Docker Desktop for Mac (VM limit 7.75 GiB), with
 | `ledgerline-it` | Acceptance tests that run the app and then the checker, including the delivery tests that kill the relay and the consumer |
 | `ledgerline-harness` | The fault-injection harness: topology, nemesis, schedule, replayer, run loop and the results generator |
 | `results` | The result files of the published harness runs (`runs`) and of the recorded benchmark (`bench`) |
-| `scripts` | `harness.sh`, `bench.sh` and `results.sh` |
+| `scripts` | `harness.sh`, `bench.sh` and `results.sh`, the Claude Code hook scripts (`hooks`) and an opt-in git pre-push hook (`git-hooks`) |
 | `bench/k6` | The k6 benchmark script |
 | `docs` | The results page, a static page that reads `docs/data/results.json` |
 | `observability` | Prometheus configuration and the provisioned Grafana dashboard |
