@@ -7,6 +7,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -103,6 +104,14 @@ class HarnessMainTest {
 
         assertThat(run("--runs", "1", "--seed", "5")).isEqualTo(HarnessMain.RUN_ERROR);
         assertThat(err()).startsWith("harness: cannot print the results table: ").contains("summary.json");
+    }
+
+    @Test
+    void aTableErrorWithoutAMessageIsNamedByItsClass() {
+        runs.unreadableRunDirs = true;
+
+        assertThat(run("--runs", "1", "--seed", "5")).isEqualTo(HarnessMain.RUN_ERROR);
+        assertThat(err()).isEqualTo("harness: cannot print the results table: IllegalStateException\n");
     }
 
     @Test
@@ -249,6 +258,7 @@ class HarnessMainTest {
         long failingSeed = Long.MIN_VALUE;
         final Map<Long, String> inconclusive = new HashMap<>();
         boolean writeSummaries = true;
+        boolean unreadableRunDirs;
 
         @Override
         public RunSettings settings(Duration window) {
@@ -275,8 +285,19 @@ class HarnessMainTest {
             if (writeSummaries) {
                 writeSummary(dir, plan, reason);
             }
-            return new HarnessRun.Result("r-" + plan.seed(), dir, new RunOutcome(
+            return new HarnessRun.Result("r-" + plan.seed(), unreadableRunDirs ? unreadable(dir) : dir, new RunOutcome(
                     reason == null ? RunOutcome.Outcome.PASS : RunOutcome.Outcome.INCONCLUSIVE, reason));
+        }
+
+        /** A path that can be printed but not read, and fails without a message. */
+        private Path unreadable(Path dir) {
+            return (Path) Proxy.newProxyInstance(Path.class.getClassLoader(), new Class<?>[] {Path.class},
+                    (proxy, method, args) -> {
+                        if (method.getName().equals("toString")) {
+                            return dir.toString();
+                        }
+                        throw new IllegalStateException();
+                    });
         }
 
         /** The fields the table reads; a mutation run is caught unless it is inconclusive. */
