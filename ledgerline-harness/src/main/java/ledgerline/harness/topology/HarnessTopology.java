@@ -32,6 +32,7 @@ import com.github.dockerjava.api.model.ExposedPort;
 import com.github.dockerjava.api.model.Ports;
 import eu.rekawek.toxiproxy.Proxy;
 import eu.rekawek.toxiproxy.ToxiproxyClient;
+import ledgerline.harness.ErrorText;
 import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.AdminClientConfig;
 import org.apache.kafka.clients.admin.ListOffsetsResult.ListOffsetsResultInfo;
@@ -492,8 +493,8 @@ public final class HarnessTopology implements AutoCloseable {
         while (root.getCause() != null) {
             root = root.getCause();
         }
-        String cause = root.getClass().getSimpleName() + (root.getMessage() == null ? "" : ": " + root.getMessage());
-        return root == error ? cause : error.getMessage() + ": " + cause;
+        String cause = ErrorText.withClass(root);
+        return root == error ? cause : ErrorText.message(error) + ": " + cause;
     }
 
     private static Long readOrNull(LongSupplier read, AtomicReference<RuntimeException> lastError) {

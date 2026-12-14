@@ -124,6 +124,14 @@ class HarnessMainTest {
     }
 
     @Test
+    void aReplayErrorWithoutAMessageIsNamedByItsClass() {
+        runs.replayFailure = new IllegalStateException();
+
+        assertThat(run("--replay", "results/runs/gone")).isEqualTo(HarnessMain.USAGE_ERROR);
+        assertThat(err()).isEqualTo("harness: cannot replay results/runs/gone: IllegalStateException\n");
+    }
+
+    @Test
     void aRunThatThrowsIsReportedAndTheCampaignGoesOn() {
         runs.failingSeed = 6;
 

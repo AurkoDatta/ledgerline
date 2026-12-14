@@ -43,4 +43,25 @@ class NemesisBurstTest {
                 .contains("\"phase\":\"end\"")
                 .contains("OutOfMemoryError: Cannot reserve 1213486160 bytes");
     }
+
+    @Test
+    void aFailedFaultWhoseErrorHasNoMessageIsNamedByItsClassAlone() throws Exception {
+        Bursts failing = new Bursts() {
+            @Override
+            public int duplicate(long seed, int count) {
+                throw new IllegalStateException();
+            }
+
+            @Override
+            public int reorder(long seed, int count) {
+                return count;
+            }
+        };
+        Path file = dir.resolve("faults.jsonl");
+        try (FaultLog log = new FaultLog(file, () -> 0)) {
+            new Nemesis(null, failing, log, 1).apply(new FaultEntry(0,
+                    FaultKind.DUPLICATE_BURST, HarnessTopology.TOPIC, 0, Map.of("count", 3)));
+        }
+        assertThat(Files.readAllLines(file)).last().asString().contains("\"IllegalStateException\"");
+    }
 }

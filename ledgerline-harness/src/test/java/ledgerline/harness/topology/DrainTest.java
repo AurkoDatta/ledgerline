@@ -57,4 +57,16 @@ class DrainTest {
                 () -> clock.addAndGet(1_000_000_000L), line -> { }))
                 .hasMessageEndingWith("could not read consumer lag: TimeoutException");
     }
+
+    @Test
+    void aWrapperWithoutAMessageIsNamedByItsClass() {
+        AtomicLong clock = new AtomicLong();
+        LongSupplier lag = () -> {
+            throw new IllegalStateException((String) null, new TimeoutException("no node"));
+        };
+
+        assertThatThrownBy(() -> HarnessTopology.drainUntilQuiet(() -> 0, () -> 0, lag, clock::get,
+                () -> clock.addAndGet(1_000_000_000L), line -> { }))
+                .hasMessageEndingWith("last error: IllegalStateException: TimeoutException: no node");
+    }
 }

@@ -9,6 +9,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import ledgerline.harness.ErrorText;
 import ledgerline.harness.report.RunTable;
 import ledgerline.harness.run.HarnessOptions.UsageException;
 import ledgerline.harness.schedule.FaultKind;
@@ -70,7 +71,7 @@ public final class HarnessMain {
         try {
             options = HarnessOptions.parse(args);
         } catch (UsageException e) {
-            err.println("harness: " + e.getMessage());
+            err.println("harness: " + ErrorText.message(e));
             err.print(USAGE);
             return USAGE_ERROR;
         }
@@ -79,7 +80,7 @@ public final class HarnessMain {
             plans = plans(options, runs);
         } catch (RuntimeException e) {
             String what = options.isReplay() ? "replay " + options.replay().orElseThrow() : "plan the runs";
-            err.println("harness: cannot " + what + ": " + e.getMessage());
+            err.println("harness: cannot " + what + ": " + ErrorText.message(e));
             return USAGE_ERROR;
         }
         int code = OK;
@@ -111,7 +112,7 @@ public final class HarnessMain {
             out.print("\n" + RunTable.render(runDirs));
             return true;
         } catch (RuntimeException e) {
-            err.println("harness: cannot print the results table: " + e.getMessage());
+            err.println("harness: cannot print the results table: " + ErrorText.message(e));
             return false;
         }
     }
