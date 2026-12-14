@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.LongSupplier;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
 
@@ -44,7 +45,8 @@ import org.testcontainers.utility.MountableFile;
  * consumer as real containers built from the app's exec jar. The api runs in the test JVM. Kafka uses
  * the stock container with an extra in-network listener; it is never killed in these tests, so its
  * mapped port stays valid. Relay and consumer are killed with SIGKILL and started again, so their
- * host ports are read from Docker after every start, never from Testcontainers' cache.
+ * host ports are read from Docker after every start, never from Testcontainers' cache. Every host port
+ * is published on 127.0.0.1 only, and host code connects to that address.
  */
 final class DeliveryTopology implements AutoCloseable {
 
@@ -54,6 +56,11 @@ final class DeliveryTopology implements AutoCloseable {
     static final Duration READY_TIMEOUT = Duration.ofSeconds(90);
     static final Duration DRAIN_TIMEOUT = Duration.ofSeconds(120);
 
+    /**
+     * Never "localhost" and never a wildcard publish: Docker publishes on 0.0.0.0 even when another
+     * process already holds that port on 127.0.0.1, and a client then reaches that process instead.
+     */
+    private static final String LOOPBACK = "127.0.0.1";
     private static final String KAFKA_INTERNAL = "kafka:19092";
     private static final Path ROLES = Path.of("..", "deploy", "postgres", "initdb", "01-roles.sql");
     private static final Path APP_JAR = Path.of("target", "app", "ledgerline.jar");
@@ -77,13 +84,24 @@ final class DeliveryTopology implements AutoCloseable {
     private final DockerClient docker = DockerClientFactory.instance().client();
 
     private DeliveryTopology() {
-        postgres = new PostgreSQLContainer("postgres:18.7")
+        postgres = onLoopback(new PostgreSQLContainer("postgres:18.7") {
+                    @Override
+                    public String getHost() {
+                        return LOOPBACK;
+                    }
+                })
                 .withNetwork(network)
                 .withNetworkAliases("postgres")
                 .withDatabaseName("ledgerline")
                 .withCopyFileToContainer(MountableFile.forHostPath(ROLES), "/docker-entrypoint-initdb.d/01-roles.sql")
                 .withEnv(passwordEnv());
-        kafka = new KafkaContainer("apache/kafka:4.4.0")
+        // getHost() also names the advertised host listener, so clients that follow metadata stay on 127.0.0.1.
+        kafka = onLoopback(new KafkaContainer("apache/kafka:4.4.0") {
+                    @Override
+                    public String getHost() {
+                        return LOOPBACK;
+                    }
+                })
                 .withNetwork(network)
                 .withNetworkAliases("kafka")
                 .withListener(KAFKA_INTERNAL)
@@ -111,7 +129,7 @@ final class DeliveryTopology implements AutoCloseable {
         env.put("LEDGERLINE_DB_HOST", "postgres");
         env.put("LEDGERLINE_KAFKA_BOOTSTRAP", KAFKA_INTERNAL);
         env.putAll(extraEnv);
-        GenericContainer<?> app = new GenericContainer<>(APP_IMAGE)
+        GenericContainer<?> app = onLoopback(new AppContainer())
                 .withNetwork(network)
                 .withEnv(env)
                 .withExposedPorts(8080)
@@ -121,12 +139,42 @@ final class DeliveryTopology implements AutoCloseable {
         apps.put(name, app);
     }
 
+    /** An app role container, reached on 127.0.0.1. */
+    private static final class AppContainer extends GenericContainer<AppContainer> {
+        AppContainer() {
+            super(APP_IMAGE);
+        }
+
+        @Override
+        public String getHost() {
+            return LOOPBACK;
+        }
+    }
+
+    /** Publishes the container's exposed ports on the loopback address only. A port already held fails the start. */
+    private static <C extends GenericContainer<?>> C onLoopback(C container) {
+        container.withCreateContainerCmdModifier(create -> {
+            Ports bindings = new Ports();
+            ExposedPort[] exposed = create.getExposedPorts();
+            for (ExposedPort port : exposed == null ? new ExposedPort[0] : exposed) {
+                bindings.bind(port, Ports.Binding.bindIp(LOOPBACK));
+            }
+            create.getHostConfig().withPortBindings(bindings).withPublishAllPorts(false);
+        });
+        return container;
+    }
+
     /** SIGKILL, then start the same container again and wait for a real health call to answer. */
     void killAndRestart(String name) {
         String id = apps.get(name).getContainerId();
         docker.killContainerCmd(id).withSignal("KILL").exec();
         docker.startContainerCmd(id).exec();
         awaitHealthy(name);
+    }
+
+    /** Freezes every process in the container (docker pause); a later SIGKILL ends it where it stopped. */
+    void pause(String name) {
+        docker.pauseContainerCmd(apps.get(name).getContainerId()).exec();
     }
 
     /** A graceful stop that keeps the container, so it can be started again. */
@@ -144,7 +192,7 @@ final class DeliveryTopology implements AutoCloseable {
         long deadline = System.nanoTime() + READY_TIMEOUT.toNanos();
         while (System.nanoTime() < deadline) {
             try {
-                URI health = URI.create("http://localhost:" + currentHostPort(name) + "/actuator/health");
+                URI health = URI.create("http://" + LOOPBACK + ":" + currentHostPort(name) + "/actuator/health");
                 HttpResponse<String> response = http.send(
                         HttpRequest.newBuilder(health).timeout(Duration.ofSeconds(2)).build(),
                         HttpResponse.BodyHandlers.ofString());
@@ -263,16 +311,34 @@ final class DeliveryTopology implements AutoCloseable {
         }
     }
 
-    /** Waits until nothing is unpublished and the consumer group has no lag. */
+    /**
+     * Waits until nothing is unpublished and the consumer group has no lag. A read that fails counts as
+     * not drained yet, so Kafka or Postgres out of reach for a moment does not end the wait.
+     */
     void drain() {
         long deadline = System.nanoTime() + DRAIN_TIMEOUT.toNanos();
+        RuntimeException lastError = null;
         while (System.nanoTime() < deadline) {
-            if (unpublished() == 0 && consumerLag() == 0) {
-                return;
+            try {
+                if (unpublished() == 0 && consumerLag() == 0) {
+                    return;
+                }
+                lastError = null;
+            } catch (RuntimeException e) {
+                lastError = e;
             }
             sleep(Duration.ofMillis(250));
         }
-        throw new AssertionError("drain timed out: unpublished " + unpublished() + ", lag " + consumerLag());
+        throw new AssertionError("drain timed out: unpublished " + readOrError(this::unpublished)
+                + ", lag " + readOrError(this::consumerLag), lastError);
+    }
+
+    private static String readOrError(LongSupplier read) {
+        try {
+            return Long.toString(read.getAsLong());
+        } catch (RuntimeException e) {
+            return "unreadable (" + e.getMessage() + ")";
+        }
     }
 
     private Admin admin() {
