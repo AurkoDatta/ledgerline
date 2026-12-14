@@ -416,7 +416,7 @@ Measured with `docker stats` on Docker Desktop for Mac (VM limit 7.75 GiB), with
 
 <a name="prior-work-we-measured-the-design-against"></a>
 
-## Prior work I measured the design against
+## Prior work behind the design
 
 - [TigerBeetle](https://docs.tigerbeetle.com/): debits and credits as immutable transfers, cached balances on the account, and the rule that retrying a [transfer id](https://docs.tigerbeetle.com/reference/transfer/) with different fields is an error rather than a silent success. Ledgerline applies the same rule to its idempotency keys.
 - [Jepsen](https://jepsen.io/): the ok, fail and info classification of client operations, and the insistence that a client not turn a definite failure into an indefinite one. The [PostgreSQL 12.3 analysis](https://jepsen.io/analyses/postgresql-12.3) found anomalies under SERIALIZABLE, which is why Ledgerline relies on explicit locks and constraints at READ COMMITTED instead of on the isolation level.
