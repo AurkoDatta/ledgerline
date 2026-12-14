@@ -5,3 +5,6 @@ target/
 .DS_Store
 .env
 results/runs/*/history.jsonl.gz
+.claude/settings.local.json
+.claude/private-patterns.txt
+CLAUDE.local.md

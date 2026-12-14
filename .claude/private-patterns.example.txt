@@ -1,0 +1,7 @@
+# Copy to .claude/private-patterns.txt (gitignored) and replace these placeholders with your own.
+# One extended regular expression per line, matched case-insensitively against every added line and
+# added file name. Case folding covers ASCII letters only: write a non-ASCII letter in each case you
+# need, for example jos(é|É).
+# Lines starting with # and empty lines are skipped.
+example-employer-name
+example-personal-address@example\.invalid

@@ -21,6 +21,8 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Public-data scan test
+        run: scripts/hooks/test-public-scan.sh
       - name: Build and test
         run: ./mvnw -B verify
       - name: Results page test
