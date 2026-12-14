@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 import javax.sql.DataSource;
 
 import com.github.dockerjava.api.DockerClient;
+import com.github.dockerjava.api.model.ContainerNetwork;
 import com.github.dockerjava.api.model.ExposedPort;
 import com.github.dockerjava.api.model.Ports;
 import org.apache.kafka.clients.admin.Admin;
@@ -43,8 +44,8 @@ import org.testcontainers.utility.MountableFile;
 /**
  * One fresh delivery topology: Postgres and Kafka on one Docker network, with the relay and the
  * consumer as real containers built from the app's exec jar. The api runs in the test JVM. Kafka uses
- * the stock container with an extra in-network listener; it is never killed in these tests, so its
- * mapped port stays valid. Relay and consumer are killed with SIGKILL and started again, so their
+ * the stock container with an extra in-network listener; it is never killed in these tests (only taken
+ * off the network for a moment), so its mapped port stays valid. Relay and consumer are killed with SIGKILL and started again, so their
  * host ports are read from Docker after every start, never from Testcontainers' cache. Every host port
  * is published on 127.0.0.1 only, and host code connects to that address.
  */
@@ -166,15 +167,66 @@ final class DeliveryTopology implements AutoCloseable {
 
     /** SIGKILL, then start the same container again and wait for a real health call to answer. */
     void killAndRestart(String name) {
-        String id = apps.get(name).getContainerId();
-        docker.killContainerCmd(id).withSignal("KILL").exec();
-        docker.startContainerCmd(id).exec();
-        awaitHealthy(name);
+        kill(name);
+        startStoppedApp(name);
+    }
+
+    /** SIGKILL only; the container stays, so {@link #startStoppedApp} can start it again. */
+    void kill(String name) {
+        docker.killContainerCmd(apps.get(name).getContainerId()).withSignal("KILL").exec();
     }
 
     /** Freezes every process in the container (docker pause); a later SIGKILL ends it where it stopped. */
     void pause(String name) {
         docker.pauseContainerCmd(apps.get(name).getContainerId()).exec();
+    }
+
+    /** Thaws a container frozen with {@link #pause}. */
+    void unpause(String name) {
+        docker.unpauseContainerCmd(apps.get(name).getContainerId()).exec();
+    }
+
+    /**
+     * Takes the broker off the Docker network. Requests sent to it from then on are lost on the wire,
+     * not queued in its socket, so a client killed before {@link #reconnectKafka} never reaches it.
+     */
+    void disconnectKafka() {
+        docker.disconnectFromNetworkCmd().withNetworkId(network.getId())
+                .withContainerId(kafka.getContainerId()).withForce(true).exec();
+    }
+
+    /** Puts the broker back on the network under its alias. */
+    void reconnectKafka() {
+        docker.connectToNetworkCmd().withNetworkId(network.getId()).withContainerId(kafka.getContainerId())
+                .withContainerNetwork(new ContainerNetwork().withAliases("kafka")).exec();
+    }
+
+    /** Waits until a container killed with {@link #kill} has exited, so none of its packets are still in flight. */
+    void awaitExited(String name) {
+        long deadline = System.nanoTime() + READY_TIMEOUT.toNanos();
+        while (Boolean.TRUE.equals(docker.inspectContainerCmd(apps.get(name).getContainerId()).exec()
+                .getState().getRunning())) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError(name + " still running " + READY_TIMEOUT + " after SIGKILL");
+            }
+            sleep(Duration.ofMillis(50));
+        }
+    }
+
+    /** A counter or gauge from an app's /actuator/prometheus, summed over its label sets; 0 when absent. */
+    double metric(String name, String metric) {
+        HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build();
+        URI uri = URI.create("http://" + LOOPBACK + ":" + currentHostPort(name) + "/actuator/prometheus");
+        try {
+            String body = http.send(HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(5)).build(),
+                    HttpResponse.BodyHandlers.ofString()).body();
+            return body.lines()
+                    .filter(line -> line.startsWith(metric + " ") || line.startsWith(metric + "{"))
+                    .mapToDouble(line -> Double.parseDouble(line.substring(line.lastIndexOf(' ') + 1)))
+                    .sum();
+        } catch (Exception e) {
+            throw new IllegalStateException("could not read " + metric + " from " + name, e);
+        }
     }
 
     /** A graceful stop that keeps the container, so it can be started again. */
@@ -291,6 +343,17 @@ final class DeliveryTopology implements AutoCloseable {
             return lag;
         } catch (Exception e) {
             throw new IllegalStateException("could not read consumer lag", e);
+        }
+    }
+
+    /** Sum over the topic's partitions of the group's committed offsets. */
+    long committedOffsets() {
+        try (Admin admin = admin()) {
+            return admin.listConsumerGroupOffsets(GROUP).partitionsToOffsetAndMetadata().get().values().stream()
+                    .mapToLong(OffsetAndMetadata::offset)
+                    .sum();
+        } catch (Exception e) {
+            throw new IllegalStateException("could not read the committed offsets", e);
         }
     }
 
