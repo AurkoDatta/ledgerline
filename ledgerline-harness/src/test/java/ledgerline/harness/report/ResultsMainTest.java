@@ -108,6 +108,17 @@ class ResultsMainTest {
     }
 
     @Test
+    void anEndMarkerAboveTheBeginMarkerFailsAndWritesNothing() throws IOException {
+        String reversed = "<!-- results:end -->\nkept\n<!-- results:begin -->\n";
+        Files.writeString(repo.resolve("README.md"), reversed);
+        assertThatThrownBy(() -> generate(FIXED))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("followed later by");
+        assertThat(read("README.md")).isEqualTo(reversed);
+        assertThat(repo.resolve("docs/data/results.json")).doesNotExist();
+    }
+
+    @Test
     void aRunWithoutASummaryFailsInsteadOfBeingLeftOut() throws IOException {
         Files.createDirectories(repo.resolve("results/runs/20261205T110000Z-9"));
         assertThatThrownBy(() -> generate(FIXED))
@@ -161,7 +172,7 @@ class ResultsMainTest {
         copy("real");
         generate(FIXED);
         assertThat(read("README.md"))
-                .contains("| Runs (PASS / FAIL / INCONCLUSIVE) | [0 / 0 / 2](results/runs); inconclusive: nemesis, seeds 1030, 1037 |")
+                .contains("| Runs (PASS / FAIL / INCONCLUSIVE) | [0 / 0 / 2](results/runs); inconclusive: fault not applied, seeds 1030, 1037 |")
                 .contains("| Mutation runs | [violations detected in 2 of 2 runs that reached a verdict](results/runs); "
                         + "2 inconclusive (drain timeout), seeds 6108, 6112 |")
                 .contains("| Mutation runs, commit-offset-first | [violations detected in 0 of 1 run that reached a verdict](results/runs) |")
